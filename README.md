@@ -6,7 +6,7 @@ A Jetpack Compose Android sample app that demonstrates common Agora RTC use case
 
 ## Preview
 
-<img src="art/screenshot1.png" alt="Agora Android Compose video call sample showing two emulator screens with Meet-style video tiles, call stats, and call controls" width="900">
+<img src="art/screenshot-videocalling.png" alt="Agora Android Compose video call sample showing two emulator screens with Meet-style video tiles, call stats, and call controls" width="900">
 
 ## What Is Included
 
