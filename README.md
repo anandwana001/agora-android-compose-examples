@@ -1,50 +1,98 @@
-# API Example Android
+# Agora Android Compose API Examples
 
 *English | [中文](README.zh.md)*
 
-This project presents you a set of API examples to help you understand how to use Agora APIs.
+A Jetpack Compose Android sample app that demonstrates common Agora RTC use cases with small, focused screens. The project is useful when you want to see how individual Agora APIs fit into a Compose application without XML layouts, Fragments, or ViewBinding.
 
-## Prerequisites
+## What Is Included
 
-- Android Studio 3.0+
-- Physical Android device
-- Android simulator is supported
+- Basic audio and video channel joining examples.
+- Token-based and App Certificate-based token generation flows.
+- Live streaming, RTMP streaming, media metadata, channel encryption, media recording, media player, screen sharing, picture-in-picture, spatial audio, and data stream examples.
+- Custom audio/video source and render examples.
+- Compose-first navigation, shared controls, and settings for video profile, frame rate, orientation, and Agora area code.
+
+## Documentation
+
+Start here, then jump into the topic you need:
+
+- [Setup Guide](docs/SETUP.md): install requirements, configure Agora credentials, run builds, and use a local SDK.
+- [Architecture](docs/ARCHITECTURE.md): project layout, navigation, sample registration, lifecycle, state, and shared utilities.
+- [Sample Catalog](docs/SAMPLES.md): every included sample, where it lives, and what it demonstrates.
+- [Development Guide](docs/DEVELOPMENT.md): commands, coding conventions, adding a new sample, testing, and release notes.
+- [Troubleshooting](docs/TROUBLESHOOTING.md): common build, credential, permission, and runtime issues.
 
 ## Quick Start
 
-This section shows you how to prepare, build, and run the sample application.
+1. Clone the repository and open it in Android Studio.
+2. Sign in or create an Agora account at [Agora signup/login](https://sso2.agora.io/en/signup?utm=akshay), then create or select a project and copy its App ID and optional App Certificate.
+3. Create or edit `local.properties` in the project root:
 
-### Obtain an App Id
+   ```properties
+   sdk.dir=/path/to/Android/Sdk
+   AGORA_APP_ID=your_agora_app_id
+   AGORA_APP_CERT=your_agora_app_certificate_optional
+   ```
 
-To build and run the sample application, get an App Id:
+4. Build and install:
 
-1. Create a developer account at [agora.io](https://dashboard.agora.io/signin/). Once you finish the signup process, you will be redirected to the Dashboard.
-2. Navigate in the Dashboard tree on the left to **Projects** > **Project List**.
-3. Save the **App Id** from the Dashboard for later use.
-4. Save the **App Certificate** from the Dashboard for later use.
+   ```bash
+   ./gradlew assembleDebug
+   ./gradlew installDebug
+   ```
 
-5. Open `Android/APIExample-Compose` and edit the `local.properties` file in the project root. Update `YOUR APP ID` with your App Id. If your Agora project has App Certificate enabled and you want to use the sample's built-in token generation flow, update `YOUR APP CERTIFICATE` as well.
+5. Launch **APIExample-Compose** on a physical Android device or emulator.
 
-    ```
-    AGORA_APP_ID=YOUR APP ID
-    AGORA_APP_CERT=YOUR APP CERTIFICATE
-    ```
+`AGORA_APP_ID` is required. `AGORA_APP_CERT` is optional and is only needed for samples that use the built-in token generation helper. For production apps, generate tokens on your server rather than shipping an App Certificate in the client.
 
-`AGORA_APP_ID` is required. If your project does not enable App Certificate, leave `AGORA_APP_CERT` blank. If you generate tokens on your own server, keep `AGORA_APP_CERT` empty on the client side and use the token-based examples to paste the token at runtime.
+## Requirements
 
-You are all set. Now connect your Android device and run the project.
+- Android Studio with JDK 17.
+- Android SDK matching `compileSdk = 37`.
+- Android device or emulator running API 24 or later.
+- Agora project App ID from [Agora signup/login](https://sso2.agora.io/en/signup?utm=akshay) or the [Agora Console](https://console.agora.io/).
 
+See the [Setup Guide](docs/SETUP.md) for full details.
 
-## Contact Us
+## Build Commands
 
-- For potential issues, take a look at our [FAQ](https://docs.agora.io/en/faq) first
-- Dive into [Agora SDK Samples](https://github.com/AgoraIO) to see more tutorials
-- Take a look at [Agora Use Case](https://github.com/AgoraIO-usecase) for more complicated real use case
-- Repositories managed by developer communities can be found at [Agora Community](https://github.com/AgoraIO-Community)
-- You can find full API documentation at [Document Center](https://docs.agora.io/en/)
-- If you encounter problems during integration, you can ask question in [Stack Overflow](https://stackoverflow.com/questions/tagged/agora.io)
-- You can file bugs about this sample at [issue](https://github.com/AgoraIO/API-Examples/issues)
+```bash
+./gradlew assembleDebug          # Build debug APK
+./gradlew installDebug           # Install debug APK on a connected device
+./gradlew test                   # Run local unit tests
+./gradlew connectedAndroidTest   # Run instrumented tests on a device
+```
+
+## Project Snapshot
+
+```text
+app/src/main/java/io/agora/api/example/compose/
+├── APIExampleApp.kt             # Compose app entry
+├── MainActivity.kt              # Android activity host
+├── NavGraph.kt                  # Navigation graph
+├── data/                        # In-memory settings
+├── model/                       # Example registration
+├── samples/                     # Agora API demo screens
+├── ui/                          # Shared Compose UI
+└── utils/                       # Token, media, file, and render helpers
+```
+
+The app registers examples manually in `Examples.kt`. The home screen groups them into **Basic** and **Advance** sections.
+
+## Security Notes
+
+- Do not commit `local.properties`.
+- Do not commit keystores, signing passwords, App Certificates, generated tokens, APKs, or AABs.
+- `.gitignore` excludes local Android/Gradle files, build output, and common secret file types.
+- The sample token helper is for demos. Production token generation belongs on a trusted backend.
+
+## Support
+
+- Agora documentation: [docs.agora.io](https://docs.agora.io/)
+- Agora samples: [github.com/AgoraIO](https://github.com/AgoraIO)
+- Issues for Agora API examples: [AgoraIO/API-Examples issues](https://github.com/AgoraIO/API-Examples/issues)
+- Community questions: [Stack Overflow agora.io tag](https://stackoverflow.com/questions/tagged/agora.io)
 
 ## License
 
-The MIT License (MIT)
+This project is released under the MIT License. See [LICENSE](LICENSE).

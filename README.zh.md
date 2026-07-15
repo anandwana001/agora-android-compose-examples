@@ -1,50 +1,71 @@
-# API Example Android
+# Agora Android Compose API Examples
 
 *[English](README.md) | 中文*
 
-这个开源示例项目演示了Agora视频SDK的部分API使用示例，以帮助开发者更好地理解和运用Agora视频SDK的API。
+这是一个基于 Jetpack Compose 的 Agora RTC Android 示例项目，用一组独立页面演示常见 Agora API 的使用方式。项目不使用 XML 布局、Fragment 或 ViewBinding，适合参考 Compose 应用中的 RTC 集成方式。
 
-## 环境准备
+## 内容概览
 
-- Android Studio 3.0+
-- Android 真机设备
-- 支持模拟器
+- 基础音频、视频加入频道示例。
+- Token 输入和基于 App Certificate 的演示 Token 生成流程。
+- 直播、RTMP 推流、媒体 metadata、频道加密、媒体录制、媒体播放器、屏幕共享、画中画、空间音频、数据流等示例。
+- 自定义音频/视频采集与渲染示例。
+- Compose 导航、通用控件，以及视频分辨率、帧率、方向、区域设置页面。
 
-## 运行示例程序
+## 文档
 
-这个段落主要讲解了如何编译和运行实例程序。
+主要文档位于 `docs/`：
 
-### 创建Agora账号并获取AppId
+- [Setup Guide](docs/SETUP.md)：环境准备、Agora 配置、构建运行、本地 SDK。
+- [Architecture](docs/ARCHITECTURE.md)：项目结构、导航、示例注册、生命周期和状态管理。
+- [Sample Catalog](docs/SAMPLES.md)：所有示例的功能和源码位置。
+- [Development Guide](docs/DEVELOPMENT.md)：开发命令、编码约定、添加新示例、发布注意事项。
+- [Troubleshooting](docs/TROUBLESHOOTING.md)：常见构建、权限、Token 和运行问题。
 
-在编译和启动实例程序前，你需要首先获取一个可用的App Id:
+## 快速开始
 
-1. 在[agora.io](https://dashboard.agora.io/signin/)创建一个开发者账号
-2. 前往后台页面，点击左部导航栏的 **项目 > 项目列表** 菜单
-3. 复制后台的 **App Id** 并备注，稍后启动应用时会用到它
-4. 复制后台的 **App 证书** 并备注，稍后启动应用时会用到它
+1. 克隆仓库，并用 Android Studio 打开。
+2. 通过 [Agora signup/login](https://sso2.agora.io/en/signup?utm=akshay) 登录或注册 Agora 账号，创建或选择项目，然后复制 App ID 和可选的 App Certificate。
+3. 在项目根目录创建或编辑 `local.properties`：
 
-5. 打开 `Android/APIExample-Compose` 并编辑项目根目录下的 `local.properties`，填入你的 App ID。如果你的 Agora 项目开启了 App Certificate，并且你希望使用示例内置的 token 生成功能，再填入 `YOUR APP CERTIFICATE`
+   ```properties
+   sdk.dir=/path/to/Android/Sdk
+   AGORA_APP_ID=your_agora_app_id
+   AGORA_APP_CERT=your_agora_app_certificate_optional
+   ```
 
-    ```
-    AGORA_APP_ID=YOUR APP ID
-    AGORA_APP_CERT=YOUR APP CERTIFICATE
-    ```
+4. 构建并安装：
 
-`AGORA_APP_ID` 为必填项。如果你的项目没有开启 App Certificate，`AGORA_APP_CERT` 留空即可。如果你使用自己的服务端生成 token，建议不要在客户端填写 `AGORA_APP_CERT`，直接使用 token 方式的示例在运行时粘贴 token。
+   ```bash
+   ./gradlew assembleDebug
+   ./gradlew installDebug
+   ```
 
-然后你就可以编译并运行项目了。
+5. 在真机或模拟器上打开 **APIExample-Compose**。
 
-## 联系我们
+`AGORA_APP_ID` 必填。`AGORA_APP_CERT` 仅用于本地演示 Token 生成。生产环境请在服务端生成 Token，不要在客户端内置 App Certificate。
 
-- 如果你遇到了困难，可以先参阅 [常见问题](https://docs.agora.io/cn/faq)
-- 如果你想了解更多官方示例，可以参考 [官方SDK示例](https://github.com/AgoraIO)
-- 如果你想了解 Agora SDK 在复杂场景下的应用，可以参考 [官方场景案例](https://github.com/AgoraIO-usecase)
-- 如果你想了解 Agora 的一些社区开发者维护的项目，可以查看 [社区](https://github.com/AgoraIO-Community)
-- 完整的 API 文档见 [文档中心](https://docs.agora.io/cn/)
-- 若遇到问题需要开发者帮助，你可以到 [开发者社区](https://rtcdeveloper.com/) 提问
-- 如果需要售后技术支持, 你可以在 [Agora Dashboard](https://dashboard.agora.io) 提交工单
-- 如果发现了示例代码的 bug，欢迎提交 [issue](https://github.com/AgoraIO/API-Examples/issues)
+## 常用命令
 
-## 代码许可
+```bash
+./gradlew assembleDebug          # 构建 debug APK
+./gradlew installDebug           # 安装到已连接设备
+./gradlew test                   # 运行本地单元测试
+./gradlew connectedAndroidTest   # 运行设备测试
+```
 
-The MIT License (MIT)
+## 安全提示
+
+- 不要提交 `local.properties`。
+- 不要提交 keystore、签名密码、App Certificate、Token、APK 或 AAB。
+- 示例 Token 工具只适合本地演示，生产环境应使用可信服务端生成 Token。
+
+## 支持
+
+- Agora 文档：[docs.agora.io](https://docs.agora.io/)
+- Agora 示例：[github.com/AgoraIO](https://github.com/AgoraIO)
+- 示例问题反馈：[AgoraIO/API-Examples issues](https://github.com/AgoraIO/API-Examples/issues)
+
+## License
+
+MIT License，详见 [LICENSE](LICENSE)。
