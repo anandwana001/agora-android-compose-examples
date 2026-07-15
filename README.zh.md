@@ -2,7 +2,7 @@
 
 *[English](README.md) | 中文*
 
-这是一个基于 Jetpack Compose 的 Agora RTC Android 示例项目，用一组独立页面演示常见 Agora API 的使用方式。项目不使用 XML 布局、Fragment 或 ViewBinding，适合参考 Compose 应用中的 RTC 集成方式。
+这是一个基于 Jetpack Compose 的 Agora RTC Android 示例项目，用一组独立页面演示常见 Agora API 的使用方式，适合参考现代 Compose 应用中的 RTC 集成方式。
 
 ## 内容概览
 
@@ -18,6 +18,7 @@
 
 - [Setup Guide](docs/SETUP.md)：环境准备、Agora 配置、构建运行、本地 SDK。
 - [Architecture](docs/ARCHITECTURE.md)：项目结构、导航、示例注册、生命周期和状态管理。
+- [Feature Guide](docs/FEATURE_GUIDE.md)：Agora 术语和当前所有示例功能的解释。
 - [Sample Catalog](docs/SAMPLES.md)：所有示例的功能和源码位置。
 - [Development Guide](docs/DEVELOPMENT.md)：开发命令、编码约定、添加新示例、发布注意事项。
 - [Troubleshooting](docs/TROUBLESHOOTING.md)：常见构建、权限、Token 和运行问题。

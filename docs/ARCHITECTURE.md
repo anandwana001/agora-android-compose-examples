@@ -1,6 +1,6 @@
 # Architecture
 
-This project is a Compose-first version of the Agora API example app. It avoids XML layouts, Fragments, and ViewBinding. Each sample is a standalone Composable screen that creates its own `RtcEngine`, joins or controls a channel, and releases resources when the screen leaves composition.
+This project is a Compose-first Agora API example app. Each sample is a standalone Composable screen that creates its own `RtcEngine`, joins or controls a channel, and releases resources when the screen leaves composition.
 
 ## Directory Layout
 

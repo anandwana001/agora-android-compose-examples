@@ -17,7 +17,7 @@ Use `assembleDebug` before opening a pull request or pushing a meaningful change
 
 - Kotlin code uses the official Kotlin style.
 - UI is Jetpack Compose only.
-- Do not add XML layouts, Fragments, or ViewBinding.
+- Keep UI implementation in Jetpack Compose.
 - Prefer existing shared Composables from `ui/common`.
 - Keep each sample focused on one feature or closely related group of APIs.
 

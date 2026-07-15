@@ -2,6 +2,8 @@
 
 The app contains Basic and Advance sample groups. Each row lists the app label, source file, and the main feature demonstrated.
 
+If you are new to Agora vocabulary, read [Feature Guide For Android Engineers](FEATURE_GUIDE.md) first. It explains what each feature means and why an Android app would use it.
+
 ## Basic Samples
 
 | Sample | Source | Demonstrates |

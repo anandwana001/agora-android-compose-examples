@@ -2,7 +2,7 @@
 
 *English | [中文](README.zh.md)*
 
-A Jetpack Compose Android sample app that demonstrates common Agora RTC use cases with small, focused screens. The project is useful when you want to see how individual Agora APIs fit into a Compose application without XML layouts, Fragments, or ViewBinding.
+A Jetpack Compose Android sample app that demonstrates common Agora RTC use cases with small, focused screens. The project is useful when you want to see how individual Agora APIs fit into a modern Compose application.
 
 ## What Is Included
 
@@ -18,6 +18,7 @@ Start here, then jump into the topic you need:
 
 - [Setup Guide](docs/SETUP.md): install requirements, configure Agora credentials, run builds, and use a local SDK.
 - [Architecture](docs/ARCHITECTURE.md): project layout, navigation, sample registration, lifecycle, state, and shared utilities.
+- [Feature Guide](docs/FEATURE_GUIDE.md): Agora vocabulary and plain-English explanations of every implemented sample.
 - [Sample Catalog](docs/SAMPLES.md): every included sample, where it lives, and what it demonstrates.
 - [Development Guide](docs/DEVELOPMENT.md): commands, coding conventions, adding a new sample, testing, and release notes.
 - [Troubleshooting](docs/TROUBLESHOOTING.md): common build, credential, permission, and runtime issues.
