@@ -3,6 +3,7 @@ package io.agora.api.example.compose.ui.common
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -22,6 +23,7 @@ fun APIExampleScaffold(
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             APIExampleTopAppBar(
                 title = topBarTitle,

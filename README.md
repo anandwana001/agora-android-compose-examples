@@ -4,6 +4,10 @@
 
 A Jetpack Compose Android sample app that demonstrates common Agora RTC use cases with small, focused screens. The project is useful when you want to see how individual Agora APIs fit into a modern Compose application.
 
+## Preview
+
+<img src="art/screenshot1.png" alt="Agora Android Compose video call sample showing two emulator screens with Meet-style video tiles, call stats, and call controls" width="900">
+
 ## What Is Included
 
 - Basic audio and video channel joining examples.

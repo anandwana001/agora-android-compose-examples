@@ -5,12 +5,37 @@ import android.view.View
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CallEnd
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.MicOff
+import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.filled.VideocamOff
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -20,17 +45,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.agora.api.example.compose.utils.AgoraConfig
 import io.agora.api.example.compose.R
 import io.agora.api.example.compose.data.SettingPreferences
-import io.agora.api.example.compose.ui.common.ChannelNameInput
-import io.agora.api.example.compose.ui.common.VideoGrid
+import io.agora.api.example.compose.ui.theme.APIExampleComposeTheme
+import io.agora.api.example.compose.ui.common.VideoCell
 import io.agora.api.example.compose.ui.common.VideoStatsInfo
 import io.agora.api.example.compose.utils.TokenUtils
 import io.agora.rtc2.ChannelMediaOptions
@@ -52,6 +81,8 @@ fun JoinChannelVideo() {
     var channelName by rememberSaveable { mutableStateOf("") }
     var localUid by rememberSaveable { mutableIntStateOf(0) }
     var videoIdList by rememberSaveable { mutableStateOf(listOf<Int>()) }
+    var isMicMuted by rememberSaveable { mutableStateOf(false) }
+    var isCameraOff by rememberSaveable { mutableStateOf(false) }
     val statsMap  = remember { mutableStateMapOf(0 to VideoStatsInfo()) }
 
     val rtcEngine = remember {
@@ -179,7 +210,20 @@ fun JoinChannelVideo() {
             )
         },
         onLeaveClick = {
+            isMicMuted = false
+            isCameraOff = false
             rtcEngine.leaveChannel()
+        },
+        isMicMuted = isMicMuted,
+        isCameraOff = isCameraOff,
+        onMicClick = {
+            isMicMuted = !isMicMuted
+            rtcEngine.muteLocalAudioStream(isMicMuted)
+        },
+        onCameraClick = {
+            val cameraOff = !isCameraOff
+            isCameraOff = cameraOff
+            rtcEngine.enableLocalVideo(!cameraOff)
         },
         videoIdList = videoIdList,
         statsMap = statsMap.toMap(),
@@ -194,17 +238,104 @@ fun JoinChannelVideo() {
     )
 }
 
-@Preview
+@Preview(
+    name = "Join video - pre join",
+    showBackground = true,
+    widthDp = 390,
+    heightDp = 720
+)
 @Composable
-private fun JoinChannelVideoPreview() {
-    JoinChannelVideoView(
-        channelName = "Channel Name",
-        isJoined = false,
-        onJoinClick = {},
-        onLeaveClick = {},
-        videoIdList = listOf(0, 1, 2, 3),
-        setupVideo = { _, _, _ -> }
-    )
+private fun JoinChannelVideoPreJoinPreview() {
+    APIExampleComposeTheme {
+        JoinChannelVideoView(
+            channelName = "daily-sync",
+            isJoined = false,
+            onJoinClick = {},
+            onLeaveClick = {},
+            isMicMuted = false,
+            isCameraOff = false,
+            onMicClick = {},
+            onCameraClick = {},
+            videoIdList = emptyList(),
+            setupVideo = { _, _, _ -> }
+        )
+    }
+}
+
+@Preview(
+    name = "Join video - in call",
+    showBackground = true,
+    widthDp = 390,
+    heightDp = 720
+)
+@Composable
+private fun JoinChannelVideoInCallPreview() {
+    APIExampleComposeTheme {
+        JoinChannelVideoView(
+            channelName = "daily-sync",
+            isJoined = true,
+            onJoinClick = {},
+            onLeaveClick = {},
+            isMicMuted = false,
+            isCameraOff = false,
+            onMicClick = {},
+            onCameraClick = {},
+            videoIdList = emptyList(),
+            setupVideo = { _, _, _ -> }
+        )
+    }
+}
+
+@Preview(
+    name = "Join video - muted controls",
+    showBackground = true,
+    backgroundColor = 0xFF101318,
+    widthDp = 390,
+    heightDp = 160
+)
+@Composable
+private fun JoinChannelVideoControlsPreview() {
+    APIExampleComposeTheme {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(CallBackground),
+            contentAlignment = Alignment.Center
+        ) {
+            CallControls(
+                isMicMuted = true,
+                isCameraOff = true,
+                onMicClick = {},
+                onCameraClick = {},
+                onLeaveClick = {}
+            )
+        }
+    }
+}
+
+@Preview(
+    name = "Join video - expanded stats",
+    showBackground = true,
+    backgroundColor = 0xFF101318,
+    widthDp = 390,
+    heightDp = 260
+)
+@Composable
+private fun JoinChannelVideoStatsPreview() {
+    APIExampleComposeTheme {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(CallBackground),
+            contentAlignment = Alignment.Center
+        ) {
+            CallStatsPanel(
+                statsMap = mapOf(1001 to VideoStatsInfo()),
+                expanded = true,
+                onExpandedChange = {}
+            )
+        }
+    }
 }
 
 @Composable
@@ -213,30 +344,407 @@ private fun JoinChannelVideoView(
     isJoined: Boolean,
     onJoinClick: (String) -> Unit,
     onLeaveClick: () -> Unit,
+    isMicMuted: Boolean,
+    isCameraOff: Boolean,
+    onMicClick: () -> Unit,
+    onCameraClick: () -> Unit,
     videoIdList: List<Int>,
     setupVideo: (View, Int, Boolean) -> Unit,
     statsMap : Map<Int, VideoStatsInfo> = emptyMap()
 ) {
-    Box {
-        Column(
-            Modifier
-                .fillMaxHeight()
-                .fillMaxWidth()
-        ) {
-            VideoGrid(
-                modifier = Modifier.height(600.dp),
+    var channelText by rememberSaveable(channelName) { mutableStateOf(channelName) }
+    var statsExpanded by rememberSaveable { mutableStateOf(false) }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(CallBackground)
+    ) {
+        if (isJoined) {
+            MeetVideoGrid(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(20.dp),
                 videoIdList = videoIdList,
-                setupVideo = setupVideo,
-                statsMap = statsMap
+                isCameraOff = isCameraOff,
+                setupVideo = setupVideo
             )
-            Spacer(modifier = Modifier.weight(1.0f))
-            ChannelNameInput(
+            CallStatusPill(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(24.dp),
                 channelName = channelName,
-                isJoined = isJoined,
-                onJoinClick = onJoinClick,
-                onLeaveClick = onLeaveClick
+                participantCount = videoIdList.size
+            )
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                CallStatsPanel(
+                    statsMap = statsMap,
+                    expanded = statsExpanded,
+                    onExpandedChange = { statsExpanded = it }
+                )
+                CallControls(
+                    isMicMuted = isMicMuted,
+                    isCameraOff = isCameraOff,
+                    onMicClick = onMicClick,
+                    onCameraClick = onCameraClick,
+                    onLeaveClick = onLeaveClick
+                )
+            }
+        } else {
+            PreJoinCard(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(24.dp)
+                    .imePadding(),
+                channelName = channelText,
+                onChannelNameChange = { channelText = it },
+                onJoinClick = { onJoinClick(channelText) }
             )
         }
     }
 }
 
+@Composable
+private fun MeetVideoGrid(
+    modifier: Modifier = Modifier,
+    videoIdList: List<Int>,
+    isCameraOff: Boolean,
+    setupVideo: (View, Int, Boolean) -> Unit
+) {
+    val visibleIds = videoIdList.ifEmpty { listOf(0) }
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        visibleIds.chunked(2).forEach { rowIds ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                rowIds.forEachIndexed { index, id ->
+                    MeetVideoTile(
+                        modifier = Modifier
+                            .weight(1f)
+                            .aspectRatio(if (visibleIds.size == 1) 0.72f else 0.78f),
+                        id = id,
+                        isLocal = videoIdList.indexOf(id) == 0,
+                        isCameraOff = isCameraOff && videoIdList.indexOf(id) == 0,
+                        setupVideo = setupVideo
+                    )
+                    if (rowIds.size == 1 && index == 0) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MeetVideoTile(
+    modifier: Modifier = Modifier,
+    id: Int,
+    isLocal: Boolean,
+    isCameraOff: Boolean,
+    setupVideo: (View, Int, Boolean) -> Unit
+) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(VideoTileBackground)
+    ) {
+        if (isCameraOff) {
+            CameraOffPlaceholder(
+                modifier = Modifier.fillMaxSize(),
+                label = if (isLocal) "Camera off" else "Video unavailable"
+            )
+        } else {
+            VideoCell(
+                modifier = Modifier.fillMaxSize(),
+                id = id,
+                isLocal = isLocal,
+                setupVideo = setupVideo
+            )
+        }
+    }
+}
+
+@Composable
+private fun CameraOffPlaceholder(
+    modifier: Modifier = Modifier,
+    label: String
+) {
+    Box(
+        modifier = modifier.background(VideoTileBackground),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(ControlButton),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.VideocamOff,
+                    contentDescription = null,
+                    tint = Color.White
+                )
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.White.copy(alpha = 0.78f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun PreJoinCard(
+    modifier: Modifier = Modifier,
+    channelName: String,
+    onChannelNameChange: (String) -> Unit,
+    onJoinClick: () -> Unit
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 4.dp
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Text(
+                text = "Join a video room",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = "Enter a channel name to start camera, microphone, and remote video rendering.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            OutlinedTextField(
+                modifier = Modifier.fillMaxWidth(),
+                value = channelName,
+                onValueChange = onChannelNameChange,
+                label = { Text("Channel name") },
+                singleLine = true,
+                shape = RoundedCornerShape(8.dp)
+            )
+            Button(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+                enabled = channelName.isNotBlank(),
+                onClick = onJoinClick,
+                shape = RoundedCornerShape(8.dp)
+            ) {
+                Text("Join now")
+            }
+        }
+    }
+}
+
+@Composable
+private fun CallStatusPill(
+    modifier: Modifier = Modifier,
+    channelName: String,
+    participantCount: Int
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(8.dp),
+        color = Color.Black.copy(alpha = 0.58f),
+        contentColor = Color.White
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Text(
+                text = channelName.ifBlank { "Video room" },
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = "$participantCount participant${if (participantCount == 1) "" else "s"}",
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.White.copy(alpha = 0.72f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun CallStatsPanel(
+    modifier: Modifier = Modifier,
+    statsMap: Map<Int, VideoStatsInfo>,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        color = Color.Black.copy(alpha = 0.62f),
+        contentColor = Color.White
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Call stats",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = if (expanded) "Live bitrate, loss, delay and frame rate" else "Tap to inspect live quality",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Color.White.copy(alpha = 0.68f)
+                    )
+                }
+                FilledIconButton(
+                    modifier = Modifier.size(36.dp),
+                    onClick = { onExpandedChange(!expanded) },
+                    colors = IconButtonDefaults.filledIconButtonColors(
+                        containerColor = ControlButton,
+                        contentColor = Color.White
+                    )
+                ) {
+                    Icon(
+                        imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                        contentDescription = if (expanded) "Collapse call stats" else "Expand call stats"
+                    )
+                }
+            }
+            if (expanded) {
+                Spacer(modifier = Modifier.height(10.dp))
+                val statLines = remember(statsMap) { buildStatsLines(statsMap) }
+                if (statLines.isEmpty()) {
+                    Text(
+                        text = "Stats will appear after media starts flowing.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.White.copy(alpha = 0.76f)
+                    )
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        statLines.forEach { line ->
+                            Text(
+                                text = line,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.White.copy(alpha = 0.86f)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun buildStatsLines(statsMap: Map<Int, VideoStatsInfo>): List<String> {
+    return statsMap.mapNotNull { (uid, info) ->
+        val parts = mutableListOf<String>()
+        info.localVideoStats?.let {
+            parts += "${it.encodedFrameWidth}x${it.encodedFrameHeight}@${it.encoderOutputFrameRate}fps"
+            parts += "video send ${it.sentBitrate}kbps"
+            parts += "loss ${it.txPacketLossRate}%"
+        }
+        info.remoteVideoStats?.let {
+            parts += "${it.width}x${it.height}@${it.decoderOutputFrameRate}fps"
+            parts += "video recv ${it.receivedBitrate}kbps"
+            parts += "loss ${it.packetLossRate}%"
+        }
+        info.localAudioStats?.let {
+            parts += "audio send ${it.sentBitrate}kbps"
+        }
+        info.remoteAudioStats?.let {
+            parts += "audio recv ${it.receivedBitrate}kbps"
+            parts += "quality ${it.quality}"
+        }
+        info.rtcStats?.let {
+            parts += "delay ${it.lastmileDelay}ms"
+        }
+        if (parts.isEmpty()) null else "UID $uid: ${parts.joinToString(" · ")}"
+    }
+}
+
+@Composable
+private fun CallControls(
+    modifier: Modifier = Modifier,
+    isMicMuted: Boolean,
+    isCameraOff: Boolean,
+    onMicClick: () -> Unit,
+    onCameraClick: () -> Unit,
+    onLeaveClick: () -> Unit
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(12.dp),
+        color = Color.Black.copy(alpha = 0.68f),
+        contentColor = Color.White
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            FilledIconButton(
+                onClick = onMicClick,
+                modifier = Modifier.size(48.dp),
+                colors = IconButtonDefaults.filledIconButtonColors(
+                    containerColor = if (isMicMuted) MaterialTheme.colorScheme.error else ControlButton,
+                    contentColor = Color.White
+                )
+            ) {
+                Icon(
+                    imageVector = if (isMicMuted) Icons.Default.MicOff else Icons.Default.Mic,
+                    contentDescription = if (isMicMuted) "Unmute microphone" else "Mute microphone"
+                )
+            }
+            FilledIconButton(
+                onClick = onCameraClick,
+                modifier = Modifier.size(48.dp),
+                colors = IconButtonDefaults.filledIconButtonColors(
+                    containerColor = if (isCameraOff) MaterialTheme.colorScheme.error else ControlButton,
+                    contentColor = Color.White
+                )
+            ) {
+                Icon(
+                    imageVector = if (isCameraOff) Icons.Default.VideocamOff else Icons.Default.Videocam,
+                    contentDescription = if (isCameraOff) "Turn camera on" else "Turn camera off"
+                )
+            }
+            FilledIconButton(
+                onClick = onLeaveClick,
+                modifier = Modifier.size(56.dp),
+                colors = IconButtonDefaults.filledIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = Color.White
+                )
+            ) {
+                Icon(
+                    imageVector = Icons.Default.CallEnd,
+                    contentDescription = "Leave channel"
+                )
+            }
+        }
+    }
+}
+
+private val CallBackground = Color(0xFF101318)
+private val ControlButton = Color(0xFF2D333D)
+private val VideoTileBackground = Color(0xFF171C24)
