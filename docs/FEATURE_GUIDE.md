@@ -18,7 +18,7 @@ Use this alongside:
 | Channel | Realtime room where users exchange audio, video, and data. | Similar to a call room ID. Created when the first user joins and ends when the last user leaves. |
 | UID | Numeric user ID inside an RTC channel. | The per-channel identity used by RTC callbacks and video rendering. |
 | RTC | Real-Time Communication. Audio, video, screen share, media publishing, and data stream. | The media engine in this repo: `RtcEngine`. |
-| RTM | Realtime Messaging/Signaling. Text, presence, metadata, locks, and control messages. | A companion realtime data layer for room state, chat, user presence, and coordination outside the media stream. |
+| RTM | Realtime Messaging/Signaling. Text, presence, metadata, locks, and control messages. | A companion realtime data layer for room state and non-chat coordination outside the media stream. Use Agora Chat SDK for WhatsApp-like messaging. |
 | Publisher | User who sends audio/video/data into the channel. | A broadcaster or call participant with microphone/camera/screen/custom track enabled. |
 | Subscriber | User who receives remote audio/video/data. | A viewer/listener rendering remote streams. |
 | Broadcaster | Live-streaming role that can publish and subscribe. | Host/co-host. |
@@ -34,7 +34,7 @@ Use this alongside:
 | Screen capture | Publishing the device screen instead of, or alongside, camera video. | Uses Android's MediaProjection permission flow before Agora can publish the screen source. |
 | Media relay | Forwarding media from one Agora channel to another. | Useful for cross-room hosts, live events, or scenarios where one publisher appears in multiple rooms. |
 | Cloud Recording | Server-side recording of an RTC channel. | Controlled by a backend through REST APIs; the Android app normally only triggers your own backend. |
-| Conversational AI agent | AI participant that can join an RTC channel and talk with users. | The app handles RTC audio plus state/transcript events, usually coordinated with RTM and a backend agent lifecycle. |
+| Conversational AI agent | AI participant that can join an RTC channel and talk with users. | The app handles RTC audio plus state/transcript events, usually coordinated with RTM, Chat SDK, and a backend agent lifecycle depending on the product surface. |
 
 ## Shared Android Patterns In This Repo
 
@@ -119,6 +119,54 @@ Key ideas:
 - Camera permission is not needed for audio-only.
 - `publishCameraTrack = false`.
 - Audio profile/scenario choices affect quality, latency, and processing behavior.
+
+## Chat SDK Samples
+
+Source: `ChatLab.kt`
+
+What it demonstrates:
+
+- 1:1 conversations with Agora Chat users.
+- Group chat with create, join, and send flows.
+- Local conversation history from the Chat SDK database.
+- Delivery and read callbacks from the Chat SDK.
+- WhatsApp-like typing signals using lightweight command messages.
+- Presence subscriptions and online state.
+- Native Chat SDK message reactions.
+
+Why it matters:
+
+Agora Chat SDK is the right product layer for a WhatsApp-like in-app chat experience. It gives the app chat users, conversations, direct and group messages, message history, delivery/read callbacks, reactions, presence, threads, and push-ready production patterns.
+
+Key ideas:
+
+- Chat users must exist before login. The demo exposes **Register demo user** for password-based local testing.
+- Production apps should create users and issue Chat user tokens from a trusted backend.
+- Direct chat uses `ChatMessage.ChatType.Chat`.
+- Group chat uses `ChatMessage.ChatType.GroupChat` and a group ID.
+- Typing is intentionally implemented as an online-only command message, not durable message history.
+- Reactions use the Chat SDK reaction APIs against message IDs.
+
+1:1 offline behavior:
+
+- Chat SDK conversations can sync missed messages when a user logs back in.
+- The app listens for offline message sync start/finish and reloads local conversation history.
+- Push notification delivery still requires production push configuration.
+
+How to test 1:1 chat:
+
+1. On device A, open **Chat > 1:1 Chat**, set `User ID = a1`, set `Target User ID = a2`.
+2. On device B, open **Chat > 1:1 Chat**, set `User ID = a2`, set `Target User ID = a1`.
+3. If these users are not created yet, use **Register demo user** once on each device.
+4. Log in on both devices and send messages both ways.
+5. Open the typing, presence, and reactions samples to verify those dedicated behaviors.
+
+Production notes:
+
+- Use token auth for production Chat users.
+- Do not create production Chat users directly from the Android client.
+- Configure push notifications if users must be alerted while offline.
+- Keep RTM only for non-chat realtime signaling when a feature does not belong in the Chat product layer.
 
 ## Live And Broadcast Samples
 
@@ -266,7 +314,7 @@ Metadata is useful when media needs synchronized side information, such as objec
 Key ideas:
 
 - Metadata rides alongside media timing.
-- It is different from chat/signaling. For general text/control messages, RTM is usually a better fit.
+- It is different from chat/signaling. For user-facing messages, use Agora Chat SDK; for lightweight room-control messages, RTM can be a better fit.
 
 ### Origin Audio Data
 
@@ -429,7 +477,8 @@ Key ideas:
 
 - This is not RTM.
 - Use it for lightweight RTC-associated data.
-- Use RTM for richer chat, presence, metadata storage, locks, or broader signaling.
+- Use Agora Chat SDK for richer chat, presence, offline sync, and reactions.
+- Use RTM for metadata storage, locks, or broader non-chat signaling.
 
 ### Channel Encryption
 

@@ -1,6 +1,7 @@
 package io.agora.api.example.compose.samples
 
 import android.Manifest
+import android.util.Log
 import android.view.View
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -74,6 +75,7 @@ import io.agora.rtc2.video.VideoEncoderConfiguration
 
 @Composable
 fun JoinChannelVideo() {
+    val tag = "JoinChannelVideo"
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -86,94 +88,100 @@ fun JoinChannelVideo() {
     val statsMap  = remember { mutableStateMapOf(0 to VideoStatsInfo()) }
 
     val rtcEngine = remember {
-        RtcEngine.create(RtcEngineConfig().apply {
-            mAreaCode = SettingPreferences.getArea()
-            mContext = context
-            mAppId = AgoraConfig.getAppId()
-            mEventHandler = object : IRtcEngineEventHandler() {
-                override fun onJoinChannelSuccess(channel: String?, uid: Int, elapsed: Int) {
-                    super.onJoinChannelSuccess(channel, uid, elapsed)
-                    isJoined = true
-                    localUid = uid
-                    videoIdList = videoIdList + uid
-                    statsMap[uid] = VideoStatsInfo()
-                }
+        runCatching {
+            RtcEngine.create(RtcEngineConfig().apply {
+                mAreaCode = SettingPreferences.getArea()
+                mContext = context
+                mAppId = AgoraConfig.getAppId()
+                mEventHandler = object : IRtcEngineEventHandler() {
+                    override fun onJoinChannelSuccess(channel: String?, uid: Int, elapsed: Int) {
+                        super.onJoinChannelSuccess(channel, uid, elapsed)
+                        isJoined = true
+                        localUid = uid
+                        videoIdList = videoIdList + uid
+                        statsMap[uid] = VideoStatsInfo()
+                    }
 
-                override fun onLeaveChannel(stats: RtcStats?) {
-                    super.onLeaveChannel(stats)
-                    isJoined = false
-                    videoIdList = emptyList()
-                    statsMap.clear()
-                }
+                    override fun onLeaveChannel(stats: RtcStats?) {
+                        super.onLeaveChannel(stats)
+                        isJoined = false
+                        videoIdList = emptyList()
+                        statsMap.clear()
+                    }
 
-                override fun onUserJoined(uid: Int, elapsed: Int) {
-                    super.onUserJoined(uid, elapsed)
-                    videoIdList = videoIdList + uid
-                    statsMap[uid] = VideoStatsInfo()
-                }
+                    override fun onUserJoined(uid: Int, elapsed: Int) {
+                        super.onUserJoined(uid, elapsed)
+                        videoIdList = videoIdList + uid
+                        statsMap[uid] = VideoStatsInfo()
+                    }
 
-                override fun onUserOffline(uid: Int, reason: Int) {
-                    super.onUserOffline(uid, reason)
-                    videoIdList = videoIdList - uid
-                    statsMap.remove(uid)
-                }
+                    override fun onUserOffline(uid: Int, reason: Int) {
+                        super.onUserOffline(uid, reason)
+                        videoIdList = videoIdList - uid
+                        statsMap.remove(uid)
+                    }
 
-                override fun onRtcStats(stats: RtcStats?) {
-                    super.onRtcStats(stats)
-                    statsMap[localUid]?.copy(rtcStats = stats)?.let {
-                        statsMap[localUid] = it
+                    override fun onRtcStats(stats: RtcStats?) {
+                        super.onRtcStats(stats)
+                        statsMap[localUid]?.copy(rtcStats = stats)?.let {
+                            statsMap[localUid] = it
+                        }
+                    }
+
+                    override fun onLocalVideoStats(
+                        source: Constants.VideoSourceType?,
+                        stats: LocalVideoStats?
+                    ) {
+                        super.onLocalVideoStats(source, stats)
+                        statsMap[localUid]?.copy(localVideoStats = stats)?.let {
+                            statsMap[localUid] = it
+                        }
+                    }
+
+                    override fun onLocalAudioStats(stats: LocalAudioStats?) {
+                        super.onLocalAudioStats(stats)
+                        statsMap[localUid]?.copy(localAudioStats = stats)?.let {
+                            statsMap[localUid] = it
+                        }
+                    }
+
+                    override fun onRemoteVideoStats(stats: RemoteVideoStats?) {
+                        super.onRemoteVideoStats(stats)
+                        val uid = stats?.uid ?: return
+                        statsMap[uid]?.copy(remoteVideoStats = stats)?.let {
+                            statsMap[uid] = it
+                        }
+                    }
+
+                    override fun onRemoteAudioStats(stats: RemoteAudioStats?) {
+                        super.onRemoteAudioStats(stats)
+                        val uid = stats?.uid ?: return
+                        statsMap[uid]?.copy(remoteAudioStats = stats)?.let {
+                            statsMap[uid] = it
+                        }
                     }
                 }
-
-                override fun onLocalVideoStats(
-                    source: Constants.VideoSourceType?,
-                    stats: LocalVideoStats?
-                ) {
-                    super.onLocalVideoStats(source, stats)
-                    statsMap[localUid]?.copy(localVideoStats = stats)?.let {
-                        statsMap[localUid] = it
-                    }
-                }
-
-                override fun onLocalAudioStats(stats: LocalAudioStats?) {
-                    super.onLocalAudioStats(stats)
-                    statsMap[localUid]?.copy(localAudioStats = stats)?.let {
-                        statsMap[localUid] = it
-                    }
-                }
-
-                override fun onRemoteVideoStats(stats: RemoteVideoStats?) {
-                    super.onRemoteVideoStats(stats)
-                    val uid = stats?.uid ?: return
-                    statsMap[uid]?.copy(remoteVideoStats = stats)?.let {
-                        statsMap[uid] = it
-                    }
-                }
-
-                override fun onRemoteAudioStats(stats: RemoteAudioStats?) {
-                    super.onRemoteAudioStats(stats)
-                    val uid = stats?.uid ?: return
-                    statsMap[uid]?.copy(remoteAudioStats = stats)?.let {
-                        statsMap[uid] = it
-                    }
-                }
-            }
-        }).apply {
-            setVideoEncoderConfiguration(
-                VideoEncoderConfiguration(
-                    SettingPreferences.getVideoDimensions(),
-                    SettingPreferences.getVideoFrameRate(),
-                    VideoEncoderConfiguration.STANDARD_BITRATE,
-                    SettingPreferences.getOrientationMode()
+            }).also { engine ->
+                requireNotNull(engine) { "RtcEngine.create returned null" }
+            }.apply {
+                setVideoEncoderConfiguration(
+                    VideoEncoderConfiguration(
+                        SettingPreferences.getVideoDimensions(),
+                        SettingPreferences.getVideoFrameRate(),
+                        VideoEncoderConfiguration.STANDARD_BITRATE,
+                        SettingPreferences.getOrientationMode()
+                    )
                 )
-            )
-            enableVideo()
-        }
+                enableVideo()
+            }
+        }.onFailure { error ->
+            Log.e(tag, "RtcEngine initialization failed", error)
+        }.getOrNull()
     }
     DisposableEffect(lifecycleOwner) {
         onDispose {
             if (isJoined) {
-                rtcEngine.leaveChannel()
+                rtcEngine?.leaveChannel()
             }
             RtcEngine.destroy()
         }
@@ -182,13 +190,18 @@ fun JoinChannelVideo() {
         rememberLauncherForActivityResult(contract = ActivityResultContracts.RequestMultiplePermissions()) { grantedMap ->
             val allGranted = grantedMap.values.all { it }
             if (allGranted) {
+                val engine = rtcEngine
+                if (engine == null) {
+                    Toast.makeText(context, "RTC engine failed to initialize", Toast.LENGTH_LONG).show()
+                    return@rememberLauncherForActivityResult
+                }
                 // Permission is granted
                 Toast.makeText(context, R.string.permission_granted, Toast.LENGTH_LONG).show()
                 val mediaOptions = ChannelMediaOptions()
                 mediaOptions.channelProfile = Constants.CHANNEL_PROFILE_LIVE_BROADCASTING
                 mediaOptions.clientRoleType = Constants.CLIENT_ROLE_BROADCASTER
                 TokenUtils.gen(channelName, 0) {
-                    rtcEngine.joinChannel(it, channelName, 0, mediaOptions)
+                    engine.joinChannel(it, channelName, 0, mediaOptions)
                 }
 
             } else {
@@ -201,6 +214,10 @@ fun JoinChannelVideo() {
         channelName = channelName,
         isJoined = isJoined,
         onJoinClick = {
+            if (rtcEngine == null) {
+                Toast.makeText(context, "RTC engine failed to initialize", Toast.LENGTH_LONG).show()
+                return@JoinChannelVideoView
+            }
             channelName = it
             keyboard?.hide()
             permissionLauncher.launch(
@@ -212,27 +229,27 @@ fun JoinChannelVideo() {
         onLeaveClick = {
             isMicMuted = false
             isCameraOff = false
-            rtcEngine.leaveChannel()
+            rtcEngine?.leaveChannel()
         },
         isMicMuted = isMicMuted,
         isCameraOff = isCameraOff,
         onMicClick = {
             isMicMuted = !isMicMuted
-            rtcEngine.muteLocalAudioStream(isMicMuted)
+            rtcEngine?.muteLocalAudioStream(isMicMuted)
         },
         onCameraClick = {
             val cameraOff = !isCameraOff
             isCameraOff = cameraOff
-            rtcEngine.enableLocalVideo(!cameraOff)
+            rtcEngine?.enableLocalVideo(!cameraOff)
         },
         videoIdList = videoIdList,
         statsMap = statsMap.toMap(),
         setupVideo = { view, id, _ ->
             val canvas = VideoCanvas(view, Constants.RENDER_MODE_HIDDEN, id)
             if (id == localUid) {
-                rtcEngine.setupLocalVideo(canvas)
+                rtcEngine?.setupLocalVideo(canvas)
             } else {
-                rtcEngine.setupRemoteVideo(canvas)
+                rtcEngine?.setupRemoteVideo(canvas)
             }
         }
     )

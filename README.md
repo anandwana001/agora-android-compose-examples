@@ -13,6 +13,7 @@ A Jetpack Compose Android sample app that demonstrates common Agora RTC use case
 - Basic audio and video channel joining examples.
 - Token-based and App Certificate-based token generation flows.
 - Live streaming, RTMP streaming, media metadata, channel encryption, media recording, media player, screen sharing, picture-in-picture, spatial audio, and data stream examples.
+- Agora Chat SDK examples for 1:1 chat, group chat, typing indicators, presence, and reactions.
 - Custom audio/video source and render examples.
 - Compose-first navigation, shared controls, and settings for video profile, frame rate, orientation, and Agora area code.
 
@@ -37,6 +38,8 @@ Start here, then jump into the topic you need:
    sdk.dir=/path/to/Android/Sdk
    AGORA_APP_ID=your_agora_app_id
    AGORA_APP_CERT=your_agora_app_certificate_optional
+   AGORA_TOKEN_SERVER_URL=https://your-token-server.example.com/token
+   AGORA_CHAT_APP_KEY=your_agora_chat_app_key
    ```
 
 4. Build and install:
@@ -48,7 +51,9 @@ Start here, then jump into the topic you need:
 
 5. Launch **APIExample-Compose** on a physical Android device or emulator.
 
-`AGORA_APP_ID` is required. `AGORA_APP_CERT` is optional and is only needed for samples that use the built-in token generation helper. For production apps, generate tokens on your server rather than shipping an App Certificate in the client.
+`AGORA_APP_ID` is required for RTC samples. `AGORA_CHAT_APP_KEY` is required for Chat SDK samples and must be the Agora Chat app key, usually in `org#app` format. RTC App ID and Chat app key are not interchangeable. `AGORA_TOKEN_SERVER_URL` is recommended for token-secured RTC samples. For an emulator talking to a token server on your Mac, use `http://10.0.2.2:<port>/...`.
+
+`AGORA_APP_CERT` is optional and should only be used for local demos without a token server. Production apps must generate tokens on a trusted backend rather than shipping an App Certificate in the client.
 
 ## Requirements
 
@@ -82,7 +87,7 @@ app/src/main/java/io/agora/api/example/compose/
 └── utils/                       # Token, media, file, and render helpers
 ```
 
-The app registers examples manually in `Examples.kt`. The home screen groups them into **Basic** and **Advance** sections.
+The app registers examples manually in `Examples.kt`. The home screen groups them into **Basic**, **Advance**, and **Chat** sections.
 
 ## Security Notes
 

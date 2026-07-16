@@ -18,6 +18,7 @@ The project uses:
 | Kotlin | 2.2.10 |
 | Jetpack Compose BOM | 2026.06.01 |
 | Agora RTC SDK | 4.6.3 |
+| Agora Chat SDK | 1.4.0 |
 | Min SDK | 24 |
 | Target SDK | 37 |
 | Compile SDK | 37 |
@@ -30,6 +31,8 @@ Create or update `local.properties` in the repository root:
 sdk.dir=/path/to/Android/Sdk
 AGORA_APP_ID=your_agora_app_id
 AGORA_APP_CERT=your_agora_app_certificate_optional
+AGORA_TOKEN_SERVER_URL=https://your-token-server.example.com/token
+AGORA_CHAT_APP_KEY=your_agora_chat_app_key
 ```
 
 `AGORA_APP_ID` is required at build time. If it is missing, Gradle stops with a clear configuration error.
@@ -41,6 +44,16 @@ AGORA_APP_CERT=your_agora_app_certificate_optional
 - Set it only when you want to use the sample app's built-in token generation helper.
 
 Important: an App Certificate is sensitive. Keep it out of source control and do not ship it in a production app.
+
+`AGORA_CHAT_APP_KEY` is required for the Chat SDK samples. Use the Agora Chat app key from the Chat/IM project, usually in `org#app` format. Do not use the RTC App ID as the Chat app key.
+
+`AGORA_TOKEN_SERVER_URL` is recommended for token-secured RTC samples. The app sends `appId`, `uid`, optional `channelName`, `type`, `tokenType`, and `expire`. The response can be `{ "token": "..." }`, `{ "rtcToken": "..." }`, or the same fields inside `data`.
+
+When the token server runs on your Mac and the app runs inside Android Emulator, use the emulator host alias:
+
+```properties
+AGORA_TOKEN_SERVER_URL=http://10.0.2.2:8080/token
+```
 
 ## Obtain an Agora App ID
 
@@ -66,9 +79,16 @@ Connect a device or start an emulator, then run:
 ./gradlew installDebug
 ```
 
-Open **APIExample-Compose** and select a sample from the Basic or Advance list.
+Open **APIExample-Compose** and select a sample from the Basic, Advance, or Chat list.
 
 Most samples require a channel name. Use the same channel name on two devices to test remote audio/video behavior.
+
+Agora Chat uses registered Chat users. To test 1:1 chat, use two devices or emulators:
+
+- Device 1: `User ID = a1`, `Target User ID = a2`.
+- Device 2: `User ID = a2`, `Target User ID = a1`.
+
+For local demos, use **Register demo user** once for each user when password auth is enabled, then log in on both devices. For production, create users and issue Chat user tokens from your backend. The Chat SDK handles conversations and offline message sync after login; push notification setup still belongs in your production app configuration.
 
 ## Use a Local Agora SDK
 

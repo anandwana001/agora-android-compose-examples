@@ -1,6 +1,6 @@
 # Architecture
 
-This project is a Compose-first Agora API example app. Each sample is a standalone Composable screen that creates its own `RtcEngine`, joins or controls a channel, and releases resources when the screen leaves composition.
+This project is a Compose-first Agora API example app. Each sample is a standalone Composable screen that creates its own Agora SDK client, joins or controls a channel/session, and releases resources when the screen leaves composition.
 
 ## Directory Layout
 
@@ -58,7 +58,8 @@ Components are grouped in `Components.kt`:
 ```kotlin
 val Components = listOf(
     basicComponent,
-    advanceComponent
+    advanceComponent,
+    chatComponent
 )
 ```
 
@@ -86,6 +87,15 @@ DisposableEffect(lifecycleOwner) {
 
 Always leave the channel before destroying the engine.
 
+Chat samples follow the same lifecycle idea with `ChatClient`:
+
+1. Initialize `ChatClient` once with `ChatOptions`.
+2. Log in with a Chat user/password or a Chat user token from your backend.
+3. Use `ChatMessage.ChatType.Chat` for direct 1:1 messages.
+4. Use `ChatMessage.ChatType.GroupChat` for group messages.
+5. Add message, connection, and presence listeners while the screen is active.
+6. Remove listeners and log out when leaving the screen.
+
 ## State Guidelines
 
 Use `rememberSaveable` for primitive UI and session state that should survive rotation:
@@ -99,7 +109,9 @@ Use `rememberSaveable` for primitive UI and session state that should survive ro
 Use `remember` for SDK objects and helpers that are not serializable:
 
 - `RtcEngine`.
+- `ChatClient`.
 - `IRtcEngineEventHandler`.
+- `MessageListener`, `ConnectionListener`, and `PresenceListener`.
 - Media player/source helper classes.
 - File readers and render helpers.
 
@@ -131,9 +143,25 @@ Video samples request camera and microphone permissions. Audio-only samples requ
 
 ## Token Flow
 
-`AgoraConfig.java` exposes `BuildConfig.AGORA_APP_ID` and `BuildConfig.AGORA_APP_CERT`.
+`AgoraConfig.java` exposes `BuildConfig.AGORA_APP_ID`, `BuildConfig.AGORA_APP_CERT`, `BuildConfig.AGORA_TOKEN_SERVER_URL`, and `BuildConfig.AGORA_CHAT_APP_KEY`.
 
-`TokenUtils.java` supports demo token generation when an App Certificate is configured. This helper is convenient for local examples, but production apps should generate tokens on a backend service.
+`TokenUtils.java` supports RTC token requests. It prefers a configured token server and falls back to the demo toolbox flow when only an App Certificate is configured. The helper is convenient for local examples, but production apps should generate tokens on a backend service.
+
+Chat SDK user tokens are separate from RTC media tokens. The Chat samples can log in with demo passwords for local testing or accept a Chat token pasted into the login field.
+
+## Chat SDK Behavior
+
+`ChatLab.kt` powers the Chat group. It demonstrates:
+
+- Direct 1:1 chat.
+- Group chat.
+- Typing indicators through online-only command messages.
+- Presence state.
+- Message delivery/read callbacks.
+- Message reactions.
+- Local conversation history reload.
+
+The Chat SDK is the correct Agora product layer for WhatsApp-like messaging. It handles user identity, direct messages, groups, offline sync, delivery/read callbacks, presence, and reactions. Production apps should create users and issue Chat tokens from a backend instead of registering demo users on device.
 
 ## Local SDK Override
 

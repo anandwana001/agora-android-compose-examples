@@ -25,6 +25,11 @@ import io.agora.api.example.compose.samples.PlayAudioFiles
 import io.agora.api.example.compose.samples.PreCallTest
 import io.agora.api.example.compose.samples.RTMPStreaming
 import io.agora.api.example.compose.samples.RhythmPlayer
+import io.agora.api.example.compose.samples.ChatDirectMessage
+import io.agora.api.example.compose.samples.ChatGroupMessage
+import io.agora.api.example.compose.samples.ChatPresence
+import io.agora.api.example.compose.samples.ChatReactions
+import io.agora.api.example.compose.samples.ChatTypingIndicator
 import io.agora.api.example.compose.samples.ScreenSharing
 import io.agora.api.example.compose.samples.SendDataStream
 import io.agora.api.example.compose.samples.SpatialSound
@@ -68,4 +73,27 @@ val AdvanceExampleList = listOf(
     Example(R.string.example_senddatastream) { SendDataStream() },
     Example(R.string.example_hostacrosschannel) { HostAcrossChannel() },
     Example(R.string.example_spatialsound) { SpatialSound() },
+)
+
+val ChatExampleList = listOf(
+    Example(
+        name = R.string.example_chat_direct,
+        description = "1:1 Agora Chat messages, local conversation history, delivery and read callbacks."
+    ) { ChatDirectMessage() },
+    Example(
+        name = R.string.example_chat_group,
+        description = "Group conversations with create, join, fetch history, and text messages."
+    ) { ChatGroupMessage() },
+    Example(
+        name = R.string.example_chat_typing,
+        description = "WhatsApp-like typing signals using lightweight Chat command messages."
+    ) { ChatTypingIndicator() },
+    Example(
+        name = R.string.example_chat_presence,
+        description = "Chat presence publish, subscribe, and user online state updates."
+    ) { ChatPresence() },
+    Example(
+        name = R.string.example_chat_reactions,
+        description = "Native Chat SDK message reactions."
+    ) { ChatReactions() },
 )

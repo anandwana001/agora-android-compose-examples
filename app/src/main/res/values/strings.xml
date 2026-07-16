@@ -27,6 +27,11 @@
     <string name="example_hostacrosschannel">Host Across Channel</string>
     <string name="example_pictureinpicture">Picture In Picture</string>
     <string name="example_spatialsound">Spaital Sound</string>
+    <string name="example_chat_direct">1:1 Chat</string>
+    <string name="example_chat_group">Group Chat</string>
+    <string name="example_chat_typing">Typing Indicator</string>
+    <string name="example_chat_presence">Presence</string>
+    <string name="example_chat_reactions">Message Reactions</string>
 
     <string name="encryption_mode">Encryption Mode</string>
     <string name="encryption_key">Encryption Key</string>

@@ -39,8 +39,12 @@ android {
             throw GradleException("Please configure correctly in the local.properties file in the project root directory: AGORA_APP_ID=<Your Agora AppId>")
         }
         val AGORA_APP_CERT = properties.getProperty("AGORA_APP_CERT", "")
+        val AGORA_TOKEN_SERVER_URL = properties.getProperty("AGORA_TOKEN_SERVER_URL", "")
+        val AGORA_CHAT_APP_KEY = properties.getProperty("AGORA_CHAT_APP_KEY", "")
         buildConfigField("String", "AGORA_APP_ID", "\"$AGORA_APP_ID\"")
         buildConfigField("String", "AGORA_APP_CERT", "\"$AGORA_APP_CERT\"")
+        buildConfigField("String", "AGORA_TOKEN_SERVER_URL", "\"$AGORA_TOKEN_SERVER_URL\"")
+        buildConfigField("String", "AGORA_CHAT_APP_KEY", "\"$AGORA_CHAT_APP_KEY\"")
     }
 
     buildFeatures {
@@ -129,5 +133,44 @@ dependencies {
     } else {
         implementation("io.agora.rtc:full-sdk:${agoraSdkVersion}")
         implementation("io.agora.rtc:full-screen-sharing:${agoraSdkVersion}")
+    }
+    implementation(libs.agora.chat)
+    implementation(libs.agora.aosl)
+}
+
+afterEvaluate {
+    listOf("debug", "release").forEach { variantName ->
+        val variantTaskName = variantName.replaceFirstChar { it.uppercaseChar() }
+        val mergeNativeLibs = tasks.matching { it.name == "merge${variantTaskName}NativeLibs" }
+        val preferAgoraAosl = tasks.register("prefer${variantTaskName}AgoraAoslNativeLibs") {
+            dependsOn(mergeNativeLibs)
+            doLast {
+                val runtimeClasspath = configurations.getByName("${variantName}RuntimeClasspath")
+                val aoslArtifact = runtimeClasspath.resolvedConfiguration.resolvedArtifacts
+                    .firstOrNull {
+                        it.moduleVersion.id.group == "io.agora.infra" && it.name == "aosl"
+                    }
+                    ?.file
+                    ?: return@doLast
+                val outputDir = layout.buildDirectory
+                    .dir("intermediates/merged_native_libs/$variantName/merge${variantTaskName}NativeLibs/out/lib")
+                    .get()
+                    .asFile
+                zipTree(aoslArtifact)
+                    .matching { include("jni/**/libaosl.so") }
+                    .files
+                    .forEach { libFile ->
+                        val abi = libFile.parentFile.name
+                        copy {
+                            from(libFile)
+                            into(File(outputDir, abi))
+                            rename { "libaosl.so" }
+                        }
+                    }
+            }
+        }
+        tasks.matching { it.name == "strip${variantTaskName}DebugSymbols" }.configureEach {
+            dependsOn(preferAgoraAosl)
+        }
     }
 }

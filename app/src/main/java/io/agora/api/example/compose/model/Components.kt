@@ -18,7 +18,14 @@ val advanceComponent = Component(
     examples = AdvanceExampleList
 )
 
+val chatComponent = Component(
+    2,
+    "Chat",
+    examples = ChatExampleList
+)
+
 val Components = listOf(
     basicComponent,
-    advanceComponent
+    advanceComponent,
+    chatComponent
 )

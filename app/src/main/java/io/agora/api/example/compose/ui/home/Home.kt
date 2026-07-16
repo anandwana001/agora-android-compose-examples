@@ -19,8 +19,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.agora.api.example.compose.model.Component
+import io.agora.api.example.compose.model.Components
 import io.agora.api.example.compose.model.Example
 import io.agora.api.example.compose.ui.common.APIExampleScaffold
 import io.agora.api.example.compose.ui.example.ExampleItem
@@ -139,3 +141,20 @@ private val ComponentPadding = 16.dp
 private val ExampleItemPadding = 8.dp
 private val SectionSpacing = 20.dp
 private val SectionHeaderBottomPadding = 10.dp
+
+@Preview(
+    name = "Home",
+    showBackground = true,
+    widthDp = 390,
+    heightDp = 844
+)
+@Composable
+private fun HomePreview() {
+    MaterialTheme {
+        Home(
+            components = Components,
+            onExampleClick = { _, _ -> },
+            onSettingClick = {}
+        )
+    }
+}
