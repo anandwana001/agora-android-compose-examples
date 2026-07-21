@@ -2,6 +2,9 @@
 .gradle/
 build/
 
+# Node helper dependencies
+node_modules/
+
 # Local configuration file (sdk path, etc)
 local.properties
 

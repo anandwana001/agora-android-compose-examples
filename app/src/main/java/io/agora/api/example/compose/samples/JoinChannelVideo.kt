@@ -125,12 +125,13 @@ fun JoinChannelVideo() {
     }
 
     val rtcEngine = remember {
-        RtcEngine.create(RtcEngineConfig().apply {
-            mAreaCode = SettingPreferences.getArea()
-            mContext = context
-            mAppId = AgoraConfig.getAppId()
-            mChannelProfile = Constants.CHANNEL_PROFILE_COMMUNICATION
-            mEventHandler = object : IRtcEngineEventHandler() {
+        runCatching {
+            RtcEngine.create(RtcEngineConfig().apply {
+                mAreaCode = SettingPreferences.getArea()
+                mContext = context
+                mAppId = AgoraConfig.getAppId()
+                mChannelProfile = Constants.CHANNEL_PROFILE_COMMUNICATION
+                mEventHandler = object : IRtcEngineEventHandler() {
                 override fun onJoinChannelSuccess(channel: String?, uid: Int, elapsed: Int) {
                     super.onJoinChannelSuccess(channel, uid, elapsed)
                     Log.d(
@@ -265,27 +266,32 @@ fun JoinChannelVideo() {
                         Toast.makeText(context, "RTC error: $err", Toast.LENGTH_LONG).show()
                     }
                 }
-            }
-        }).apply {
-            setVideoEncoderConfiguration(
-                VideoEncoderConfiguration(
-                    SettingPreferences.getVideoDimensions(),
-                    SettingPreferences.getVideoFrameRate(),
-                    VideoEncoderConfiguration.STANDARD_BITRATE,
-                    SettingPreferences.getOrientationMode()
+                }
+            }).also { engine ->
+                requireNotNull(engine) { "RtcEngine.create returned null" }
+            }.apply {
+                setVideoEncoderConfiguration(
+                    VideoEncoderConfiguration(
+                        SettingPreferences.getVideoDimensions(),
+                        SettingPreferences.getVideoFrameRate(),
+                        VideoEncoderConfiguration.STANDARD_BITRATE,
+                        SettingPreferences.getOrientationMode()
+                    )
                 )
-            )
-            enableVideo()
-            enableAudio()
-            setAudioProfile(Constants.AUDIO_PROFILE_DEFAULT)
-            setAudioScenario(Constants.AUDIO_SCENARIO_DEFAULT)
-        }
+                enableVideo()
+                enableAudio()
+                setAudioProfile(Constants.AUDIO_PROFILE_DEFAULT)
+                setAudioScenario(Constants.AUDIO_SCENARIO_DEFAULT)
+            }
+        }.onFailure { error ->
+            Log.e(tag, "RtcEngine initialization failed", error)
+        }.getOrNull()
     }
     DisposableEffect(lifecycleOwner) {
         onDispose {
             if (isJoined) {
-                rtcEngine.stopPreview()
-                rtcEngine.leaveChannel()
+                rtcEngine?.stopPreview()
+                rtcEngine?.leaveChannel()
             }
             RtcEngine.destroy()
         }
@@ -294,12 +300,17 @@ fun JoinChannelVideo() {
         rememberLauncherForActivityResult(contract = ActivityResultContracts.RequestMultiplePermissions()) { grantedMap ->
             val allGranted = grantedMap.values.all { it }
             if (allGranted) {
+                val engine = rtcEngine
+                if (engine == null) {
+                    Toast.makeText(context, "RTC engine failed to initialize", Toast.LENGTH_LONG).show()
+                    return@rememberLauncherForActivityResult
+                }
                 // Permission is granted
                 Toast.makeText(context, R.string.permission_granted, Toast.LENGTH_LONG).show()
                 joinRequestedAt = SystemClock.elapsedRealtime()
                 apiEvents.clear()
                 trackApi("api startPreview()")
-                rtcEngine.startPreview()
+                engine.startPreview()
                 isJoined = true
                 videoIdList = listOf(0)
                 statsMap[0] = VideoStatsInfo()
@@ -321,7 +332,7 @@ fun JoinChannelVideo() {
                     )
                     if (token == null) {
                         trackApi("callback token failed")
-                        rtcEngine.stopPreview()
+                        engine.stopPreview()
                         isJoined = false
                         videoIdList = emptyList()
                         statsMap.clear()
@@ -329,7 +340,7 @@ fun JoinChannelVideo() {
                         return@launch
                     }
                     trackApi("api joinChannel(profile=COMMUNICATION, publish camera+mic, auto subscribe)")
-                    rtcEngine.joinChannel(token, channelName, 0, mediaOptions)
+                    engine.joinChannel(token, channelName, 0, mediaOptions)
                 }
 
             } else {
@@ -342,6 +353,10 @@ fun JoinChannelVideo() {
         channelName = channelName,
         isJoined = isJoined,
         onJoinClick = {
+            if (rtcEngine == null) {
+                Toast.makeText(context, "RTC engine failed to initialize", Toast.LENGTH_LONG).show()
+                return@JoinChannelVideoView
+            }
             channelName = it
             keyboard?.hide()
             permissionLauncher.launch(
@@ -354,34 +369,35 @@ fun JoinChannelVideo() {
             isMicMuted = false
             isCameraOff = false
             trackApi("api stopPreview()")
-            rtcEngine.stopPreview()
+            rtcEngine?.stopPreview()
             trackApi("api leaveChannel()")
-            rtcEngine.leaveChannel()
+            rtcEngine?.leaveChannel()
         },
         isMicMuted = isMicMuted,
         isCameraOff = isCameraOff,
         onMicClick = {
             isMicMuted = !isMicMuted
             trackApi("api muteLocalAudioStream($isMicMuted)")
-            rtcEngine.muteLocalAudioStream(isMicMuted)
+            rtcEngine?.muteLocalAudioStream(isMicMuted)
         },
         onCameraClick = {
             val cameraOff = !isCameraOff
             isCameraOff = cameraOff
             trackApi("api muteLocalVideoStream($cameraOff)")
-            rtcEngine.muteLocalVideoStream(cameraOff)
+            rtcEngine?.muteLocalVideoStream(cameraOff)
         },
         videoIdList = videoIdList,
         statsMap = statsMap.toMap(),
         apiEvents = apiEvents.toList(),
         setupVideo = { view, id, _ ->
+            val engine = rtcEngine ?: return@JoinChannelVideoView
             val canvas = VideoCanvas(view, Constants.RENDER_MODE_HIDDEN, id)
             if (id == localUid) {
                 trackApi("api setupLocalVideo(uid=$id)")
-                rtcEngine.setupLocalVideo(canvas)
+                engine.setupLocalVideo(canvas)
             } else {
                 trackApi("api setupRemoteVideo(uid=$id)")
-                rtcEngine.setupRemoteVideo(canvas)
+                engine.setupRemoteVideo(canvas)
             }
         }
     )

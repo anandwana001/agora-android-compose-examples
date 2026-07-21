@@ -18,6 +18,7 @@ The project uses:
 | Kotlin | 2.2.10 |
 | Jetpack Compose BOM | 2026.06.01 |
 | Agora RTC SDK | 4.6.3 |
+| Agora Chat SDK | 1.4.0 |
 | Min SDK | 24 |
 | Target SDK | 37 |
 | Compile SDK | 37 |
@@ -30,6 +31,8 @@ Create or update `local.properties` in the repository root:
 sdk.dir=/path/to/Android/Sdk
 AGORA_APP_ID=your_agora_app_id
 AGORA_APP_CERT=your_agora_app_certificate_optional
+AGORA_TOKEN_SERVER_URL=https://your-token-server.example.com/token
+AGORA_CHAT_APP_KEY=your_agora_chat_app_key
 ```
 
 `AGORA_APP_ID` is required at build time. If it is missing, Gradle stops with a clear configuration error.
@@ -41,6 +44,16 @@ AGORA_APP_CERT=your_agora_app_certificate_optional
 - Set it only when you want to use the sample app's built-in token generation helper.
 
 Important: an App Certificate is sensitive. Keep it out of source control and do not ship it in a production app.
+
+`AGORA_CHAT_APP_KEY` is required for the Chat SDK samples. Use the Agora Chat app key from the Chat/IM project, usually in `org#app` format. Do not use the RTC App ID as the Chat app key.
+
+`AGORA_TOKEN_SERVER_URL` is recommended for token-secured RTC samples. The app sends `appId`, `uid`, optional `channelName`, `type`, `tokenType`, and `expire`. The response can be `{ "token": "..." }`, `{ "rtcToken": "..." }`, or the same fields inside `data`.
+
+When the token server runs on your Mac and the app runs inside Android Emulator, use the emulator host alias:
+
+```properties
+AGORA_TOKEN_SERVER_URL=http://10.0.2.2:8080/token
+```
 
 ## Obtain an Agora App ID
 
@@ -66,9 +79,33 @@ Connect a device or start an emulator, then run:
 ./gradlew installDebug
 ```
 
-Open **APIExample-Compose** and select a sample from the Basic or Advance list.
+Open **APIExample-Compose** and select a sample from the Basic, Advance, or Chat list.
 
 Most samples require a channel name. Use the same channel name on two devices to test remote audio/video behavior.
+
+Agora Chat uses registered Chat users. To test 1:1 chat, use two devices or emulators:
+
+- Device 1: `User ID = a1`, `Target User ID = a2`.
+- Device 2: `User ID = a2`, `Target User ID = a1`.
+
+For local demos, use **Register demo user** once for each user when password auth is enabled, then log in on both devices. For production, create users and issue Chat user tokens from your backend. The Chat SDK handles conversations and offline message sync after login; push notification setup still belongs in your production app configuration.
+
+To test GIF messages, log in with the same two-user setup, open **1:1 Chat** or **Group Chat**, tap the GIF button in the composer, and choose a `.gif` file from the device picker. The app copies the selected GIF into its cache and sends it with the Chat SDK `createGifImageMessage` API. The receiving device should show a **GIF image** bubble, and delivery/read ticks should update the same way as text messages.
+
+Password and token auth are separate test paths:
+
+- **Password** is simplest for local testing. The Chat user must exist first; tap **Register demo user** once for `a1` and once for `a2`, then log in with the same password.
+- **Token** is for production-style testing. Paste a backend-issued **Chat user token** for that exact Chat user ID. Do not paste an RTC token, App Certificate, or App ID.
+- **User does not exist** means the Chat user was not created in the Chat project behind `AGORA_CHAT_APP_KEY`, or you are using a token/password for a different Chat app key.
+
+If client-side registration is disabled and you need to test immediately, use the local helper:
+
+```bash
+npm install
+npm run chat:test-tokens
+```
+
+The helper reads `AGORA_APP_ID`, `AGORA_APP_CERT`, and `AGORA_CHAT_APP_KEY` from `local.properties`, creates test users `a1` and `a2` through Agora Chat REST if needed, and prints fresh Chat user tokens for the Android sample. By default it uses the REST host `a61.chat.agora.io`; set `AGORA_CHAT_REST_HOST=...` in `local.properties` if your Chat project uses a different REST region.
 
 ## Use a Local Agora SDK
 

@@ -1,6 +1,6 @@
 # Sample Catalog
 
-The app contains Basic and Advance sample groups. Each row lists the app label, source file, and the main feature demonstrated.
+The app contains Basic, Advance, and Chat sample groups. Each row lists the app label, source file, and the main feature demonstrated.
 
 If you are new to Agora vocabulary, read [Feature Guide For Android Engineers](FEATURE_GUIDE.md) first. It explains what each feature means and why an Android app would use it.
 
@@ -40,6 +40,30 @@ If you are new to Agora vocabulary, read [Feature Guide For Android Engineers](F
 | Send Data Stream | `SendDataStream.kt` | Sending custom data messages through an RTC data stream. |
 | Host Across Channel | `HostAcrossChannel.kt` | Relaying media across channels. |
 | Spatial Sound | `SpatialSound.kt` | Spatial audio positioning and 3D audio effect controls. |
+
+## Chat Samples
+
+| Sample | Source | Demonstrates |
+| --- | --- | --- |
+| 1:1 Chat | `ChatLab.kt` | Agora Chat SDK direct messages, GIF image messages with previews, local conversation history, delivery/read callbacks. |
+| Group Chat | `ChatLab.kt` | Create or join a Chat group and send text or GIF image messages. |
+| Typing Indicator | `ChatLab.kt` | WhatsApp-like typing signals using lightweight Chat command messages. |
+| Presence | `ChatLab.kt` | Subscribe to user presence and show online state. |
+| Message Reactions | `ChatLab.kt` | Native Chat SDK reactions on message IDs. |
+
+Detailed GIF flow: [Chat GIF Messages](CHAT_GIF_MESSAGES.md)
+
+### Chat 1:1 Test Flow
+
+Use two emulators or devices:
+
+1. Device A: set `User ID = a1`, `Target User ID = a2`.
+2. Device B: set `User ID = a2`, `Target User ID = a1`.
+3. If the users do not exist yet and client registration is enabled, use **Register demo user** on each device with password auth. If registration is disabled, run `npm run chat:test-tokens` and log in with the printed Chat user tokens.
+4. Log in on both devices.
+5. Send text and GIF messages both ways to verify previews, history, delivery/read callbacks, typing, presence, and reactions.
+
+For production, create Chat users and issue Chat user tokens from your backend. Do not use client-side demo registration in a production app.
 
 ## Sample Assets
 

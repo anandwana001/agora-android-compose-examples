@@ -37,14 +37,33 @@ Use this table as the screenshot inventory for the README, docs, or release asse
 | Advance | Send Data Stream | Coming soon |
 | Advance | Host Across Channel | Coming soon |
 | Advance | Spatial Sound | Coming soon |
+| Chat | 1:1 Chat | [GIF image message demo](art/chat-gif.mov) |
+| Chat | Group Chat | Coming soon |
+| Chat | Typing Indicator | Coming soon |
+| Chat | Presence | Coming soon |
+| Chat | Message Reactions | Coming soon |
 
 ## What Is Included
 
 - Basic audio and video channel joining examples.
 - Token-based and App Certificate-based token generation flows.
 - Live streaming, RTMP streaming, media metadata, channel encryption, media recording, media player, screen sharing, picture-in-picture, spatial audio, and data stream examples.
+- Agora Chat SDK examples for 1:1 chat, group chat, GIF image messages, typing indicators, presence, and reactions.
 - Custom audio/video source and render examples.
 - Compose-first navigation, shared controls, and settings for video profile, frame rate, orientation, and Agora area code.
+
+## Chat SDK Features
+
+The **Chat** section of the app demonstrates Agora Chat SDK flows in one shared Compose screen:
+
+- **1:1 Chat**: direct text messages, local conversation history, delivery callbacks, and read callbacks.
+- **Group Chat**: create or join a Chat group, then send messages to the group conversation.
+- **GIF image messages**: pick a `.gif` from the Android document picker, send it with `ChatMessage.createGifImageMessage`, and preview sent or received GIFs in the message bubble.
+- **Typing Indicator**: lightweight command messages for "user is typing" UI.
+- **Presence**: publish and subscribe to online presence state.
+- **Message Reactions**: add native Chat SDK reactions to existing messages.
+
+Chat users are separate from RTC UIDs. The Chat samples require `AGORA_CHAT_APP_KEY` and real Agora Chat users. Password login uses a Chat user password. Token login uses a **Chat user token** generated for the exact same Chat user ID; RTC tokens, App IDs, and App Certificates cannot be pasted into the Chat token field.
 
 ## Documentation
 
@@ -54,6 +73,8 @@ Start here, then jump into the topic you need:
 - [Architecture](docs/ARCHITECTURE.md): project layout, navigation, sample registration, lifecycle, state, and shared utilities.
 - [Feature Guide](docs/FEATURE_GUIDE.md): Agora vocabulary and plain-English explanations of every implemented sample.
 - [Sample Catalog](docs/SAMPLES.md): every included sample, where it lives, and what it demonstrates.
+- [Chat GIF Messages](docs/CHAT_GIF_MESSAGES.md): how GIF image messages are picked, sent, received, downloaded, previewed, and tested.
+- [Join Channel Video](docs/JOIN_CHANNEL_VIDEO.md): how the basic video-call sample joins, renders, tracks callbacks, and debugs media flow.
 - [Development Guide](docs/DEVELOPMENT.md): commands, coding conventions, adding a new sample, testing, and release notes.
 - [Troubleshooting](docs/TROUBLESHOOTING.md): common build, credential, permission, and runtime issues.
 
@@ -67,6 +88,8 @@ Start here, then jump into the topic you need:
    sdk.dir=/path/to/Android/Sdk
    AGORA_APP_ID=your_agora_app_id
    AGORA_APP_CERT=your_agora_app_certificate_optional
+   AGORA_TOKEN_SERVER_URL=https://your-token-server.example.com/token
+   AGORA_CHAT_APP_KEY=your_agora_chat_app_key
    ```
 
 4. Build and install:
@@ -78,7 +101,30 @@ Start here, then jump into the topic you need:
 
 5. Launch **APIExample-Compose** on a physical Android device or emulator.
 
-`AGORA_APP_ID` is required. `AGORA_APP_CERT` is optional and is only needed for samples that use the built-in token generation helper. For production apps, generate tokens on your server rather than shipping an App Certificate in the client.
+`AGORA_APP_ID` is required for RTC samples. `AGORA_CHAT_APP_KEY` is required for Chat SDK samples and must be the Agora Chat app key, usually in `org#app` format. RTC App ID and Chat app key are not interchangeable. `AGORA_TOKEN_SERVER_URL` is recommended for token-secured RTC samples. For an emulator talking to a token server on your Mac, use `http://10.0.2.2:<port>/...`.
+
+`AGORA_APP_CERT` is optional and should only be used for local demos without a token server. Production apps must generate tokens on a trusted backend rather than shipping an App Certificate in the client.
+
+For Chat projects where client-side user registration is disabled, generate local test users and Chat user tokens from your workstation:
+
+```bash
+npm install
+npm run chat:test-tokens
+```
+
+Paste the printed user token into the Chat sample with auth mode set to **Token**. The helper is only for local testing and reads credentials from `local.properties`; production apps should use a trusted backend.
+
+### Quick Chat Test
+
+Use two devices, two emulators, or one physical device plus one emulator:
+
+1. Device A: open **Chat > 1:1 Chat**, set `User ID` to `a1`, and set `Target User ID` to `a2`.
+2. Device B: open **Chat > 1:1 Chat**, set `User ID` to `a2`, and set `Target User ID` to `a1`.
+3. If password registration is enabled for your Chat project, tap **Register demo user** once for each user and log in with the same password.
+4. If registration is disabled, run `npm run chat:test-tokens`, switch auth mode to **Token**, and paste the token printed for the matching user ID.
+5. Send text both ways, then tap the GIF button in the composer and choose a `.gif` file. The sender should show `GIF sent`; the receiver should show a GIF preview after the attachment downloads.
+
+If login fails with `user does not exist`, create the Chat user in the same Chat project as `AGORA_CHAT_APP_KEY` or use `npm run chat:test-tokens`. If login fails with auth errors, check that the token is a Chat user token for that exact user ID and has not expired.
 
 ## Requirements
 
@@ -112,7 +158,7 @@ app/src/main/java/io/agora/api/example/compose/
 └── utils/                       # Token, media, file, and render helpers
 ```
 
-The app registers examples manually in `Examples.kt`. The home screen groups them into **Basic** and **Advance** sections.
+The app registers examples manually in `Examples.kt`. The home screen groups them into **Basic**, **Advance**, and **Chat** sections.
 
 ## Security Notes
 

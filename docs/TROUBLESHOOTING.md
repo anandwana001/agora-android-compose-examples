@@ -13,18 +13,92 @@ create or update `local.properties`:
 ```properties
 AGORA_APP_ID=your_agora_app_id
 AGORA_APP_CERT=your_agora_app_certificate_optional
+AGORA_TOKEN_SERVER_URL=https://your-token-server.example.com/token
+AGORA_CHAT_APP_KEY=your_chat_app_key
 ```
 
 ## Token Generation Fails
 
 Check:
 
-- `AGORA_APP_CERT` is present in `local.properties`.
+- `AGORA_TOKEN_SERVER_URL` points to your token backend when you use a backend.
+- For Android Emulator calling a server on your Mac, use `http://10.0.2.2:<port>/...`, not `localhost`.
+- If you rely on the local demo fallback, `AGORA_APP_CERT` is present in `local.properties`.
 - The App Certificate belongs to the same Agora project as `AGORA_APP_ID`.
-- The channel name is not empty.
+- RTC token requests use the channel name and numeric UID rules for the RTC sample.
 - The device has network access.
 
-For production applications, generate RTC tokens on a backend. The sample helper is only for local demos.
+For production applications, generate RTC tokens on a backend. The sample helper is only for local media demos.
+
+Chat SDK login tokens are different from RTC media tokens. For Chat samples, create users and issue Chat tokens from your backend or use password login only for local demos.
+
+If logs show `organization_application_not_found` or `Could not find application for <org>/<app>`, the configured Chat app key does not point to an existing Agora Chat application. Set `AGORA_CHAT_APP_KEY` to the exact Chat app key from your Agora Chat project. Do not use `AGORA_APP_ID` for Chat SDK login.
+
+If logs show `Unable to resolve host "service.agora.io"`, the app is using the demo toolbox fallback and the emulator cannot resolve that host. Configure `AGORA_TOKEN_SERVER_URL` to your own token server to remove that dependency.
+
+## Chat Login Fails
+
+Check:
+
+- `AGORA_CHAT_APP_KEY` is configured and belongs to the same Agora Chat project as the Chat users.
+- The user exists before login. Use the sample's register button only for local demos.
+- Password login uses the Chat user password, not the RTC App Certificate.
+- Token login uses a Chat user token, not an RTC token.
+- The token is not expired.
+- The emulator has working internet access.
+
+If client registration is disabled, run `npm run chat:test-tokens` from the project root to create local test users and print fresh Chat user tokens. Paste the token for the exact same user ID into the app.
+
+## Chat 1:1 Message Does Not Send
+
+Check:
+
+- Both devices are logged in to Chat successfully.
+- Device A targets the exact user ID logged in on device B, and device B targets the exact user ID logged in on device A.
+- Both users are from the same Agora Chat app key/project.
+- The status line shows the SDK connected.
+- The target user exists even if they are currently offline.
+
+Agora Chat SDK supports offline message sync. If `a1` sends to `a2` while `a2` is offline, `a2` can receive the message after logging in, subject to your Agora Chat project settings and token/user validity.
+
+## Chat GIF Sends But Has No Preview
+
+Check:
+
+- The sender shows `GIF sent` rather than only `Sending GIF`.
+- The receiver logs a received `IMAGE` message and the SDK finishes `downloadAttachment`.
+- The app was rebuilt with the Coil dependencies after pulling the GIF preview change.
+- The selected file is a real `.gif` file and is smaller than the Chat project file-size limit.
+
+## Chat Typing Indicator Is Late Or Missing
+
+Typing events are online-only command messages in this sample. They are intentionally not stored for offline users.
+
+Check:
+
+- Both clients are logged in with opposite target IDs.
+- Chat SDK is connected on both clients.
+- You are using the Typing Indicator sample.
+- The peer is actively typing; stale typing indicators expire after a short idle window.
+- Emulator networking is stable.
+
+## Chat Keeps Reconnecting
+
+Logs such as:
+
+```text
+KEEP_ALIVE_TIMEOUT
+HEARTBEAT_LOST
+RECONNECT_TIMEOUT
+```
+
+mean the client lost heartbeat to the service. Try:
+
+- A physical device on a stable network.
+- Restarting the emulator.
+- Disabling VPN/proxy/firewall rules that affect emulator traffic.
+- Checking that the Chat app key and token belong to the same project.
+- Waiting for the SDK to reconnect before sending critical messages.
 
 ## No Remote Audio or Video
 

@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "scripts": {
+    "chat:test-tokens": "node scripts/chat-test-tokens.mjs"
+  },
+  "dependencies": {
+    "agora-token": "2.0.5"
+  }
+}
