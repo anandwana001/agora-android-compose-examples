@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,15 +16,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
@@ -40,9 +42,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
@@ -83,13 +85,28 @@ fun VideoGrid(
     videoIdList: List<Int>,
     setupVideo: (View, Int, Boolean) -> Unit,
     statsMap: Map<Int, VideoStatsInfo> = emptyMap(),
+    showStatsOverlay: Boolean = false,
     overlay: @Composable BoxScope.(index: Int, id: Int) -> Unit? = { _, _ -> }
 ) {
-    Column(modifier) {
+    Column(
+        modifier = modifier
+            .background(Color(0xFF101318))
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
         for (rawIndex in 0..<raw) {
-            Row(Modifier.weight(1.0f)) {
+            Row(
+                modifier = Modifier.weight(1.0f),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 for (columnIndex in 0..<column) {
-                    Box(modifier = Modifier.weight(1.0f)) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1.0f)
+                            .fillMaxSize()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Color(0xFF171C24))
+                    ) {
                         val index = rawIndex * column + columnIndex
                         videoIdList.getOrNull(index)?.let { id ->
                             VideoCell(
@@ -97,6 +114,7 @@ fun VideoGrid(
                                 isLocal = index == 0,
                                 setupVideo = setupVideo,
                                 statsInfo = statsMap[id],
+                                showStatsOverlay = showStatsOverlay,
                                 overlay = { overlay(index, id) }
                             )
                         }
@@ -115,6 +133,7 @@ fun VideoCell(
     createView: ((context: Context) -> View)? = null,
     setupVideo: (renderView: View, id: Int, isFirstSetup: Boolean) -> Unit,
     statsInfo: VideoStatsInfo? = null,
+    showStatsOverlay: Boolean = false,
     overlay: @Composable BoxScope.() -> Unit? = { }
 ) {
     Box(modifier) {
@@ -136,7 +155,7 @@ fun VideoCell(
                 })
         }
 
-        if (statsInfo != null) {
+        if (showStatsOverlay && statsInfo != null) {
             var text = ""
             if (isLocal) {
                 statsInfo.localVideoStats?.let { text += "${it.encodedFrameWidth}x${it.encodedFrameHeight},${it.encoderOutputFrameRate}fps" }
@@ -332,21 +351,29 @@ fun <T> DropdownMenuRaw(
         text = options.find { it.second == selectedValue }?.first ?: options.first().first
     }
 
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         Text(
             text = title,
             style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.padding(16.dp, 8.dp)
+            modifier = Modifier.weight(0.42f)
         )
-        Spacer(Modifier.weight(1f))
         ExposedDropdownMenuBox(
+            modifier = Modifier.weight(0.58f),
             expanded = expanded && enable,
             onExpandedChange = { expanded = it },
         ) {
             TextField(
                 // The `menuAnchor` modifier must be passed to the text field for correctness.
-                modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable, enabled = enable),
-                shape = TextFieldDefaults.shape,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = enable),
+                shape = RoundedCornerShape(8.dp),
                 value = text,
                 onValueChange = {},
                 readOnly = true,
@@ -358,10 +385,10 @@ fun <T> DropdownMenuRaw(
                     unfocusedIndicatorColor = Color.Transparent,
                     disabledIndicatorColor = Color.Transparent,
                     errorIndicatorColor = Color.Transparent,
-                    focusedContainerColor = Color.Transparent,
-                    unfocusedContainerColor = Color.Transparent,
-                    disabledContainerColor = Color.Transparent,
-                    errorContainerColor = Color.Transparent
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.52f),
+                    errorContainerColor = MaterialTheme.colorScheme.surfaceVariant
                 ),
             )
             ExposedDropdownMenu(
@@ -476,29 +503,36 @@ fun InputRaw(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TextField(
             modifier = Modifier
                 .weight(1.0f)
+                .height(56.dp)
                 .padding(0.dp),
             value = rText,
             enabled = enable && editable,
             onValueChange = { rText = it },
             label = { Text(label) },
             singleLine = true,
-            shape = RectangleShape,
+            shape = RoundedCornerShape(8.dp),
             colors = TextFieldDefaults.colors(
-                focusedContainerColor = Color.Transparent,
-                unfocusedContainerColor = Color.Transparent,
-                errorContainerColor = Color.Transparent,
-                disabledContainerColor = Color.Transparent
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                errorContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.52f),
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+                disabledIndicatorColor = Color.Transparent,
+                errorIndicatorColor = Color.Transparent
             )
         )
         if(secondVisible){
             Button(
-                modifier = Modifier.padding(end = 8.dp),
+                modifier = Modifier.height(48.dp),
                 enabled = secondEnable,
+                shape = RoundedCornerShape(8.dp),
                 onClick = {
                     onSecondBtnClick()
                 }
@@ -508,7 +542,9 @@ fun InputRaw(
         }
 
         Button(
+            modifier = Modifier.height(48.dp),
             enabled = enable,
+            shape = RoundedCornerShape(8.dp),
             onClick = {
                 onBtnClick(rText)
             }
@@ -537,6 +573,7 @@ fun TwoVideoView(
     onSecondClick: () -> Unit = {},
     localCreate: ((context: Context) -> View)? = null,
     remoteCreate: ((context: Context) -> View)? = null,
+    showStatsOverlay: Boolean = false,
     localRender: (View, Int, Boolean) -> Unit,
     remoteRender: (View, Int, Boolean) -> Unit,
 ) {
@@ -547,7 +584,8 @@ fun TwoVideoView(
             isLocal = localPrimary,
             createView = if (localPrimary) localCreate else remoteCreate,
             setupVideo = if (localPrimary) localRender else remoteRender,
-            statsInfo = if (localPrimary) localStats else remoteStats
+            statsInfo = if (localPrimary) localStats else remoteStats,
+            showStatsOverlay = showStatsOverlay
         )
     }
     val second: @Composable (Modifier) -> Unit = {
@@ -559,7 +597,8 @@ fun TwoVideoView(
             isLocal = !localPrimary,
             createView = if (localPrimary) remoteCreate else localCreate,
             setupVideo = if (!localPrimary) localRender else remoteRender,
-            statsInfo = if (!localPrimary) localStats else remoteStats
+            statsInfo = if (!localPrimary) localStats else remoteStats,
+            showStatsOverlay = showStatsOverlay
         )
     }
     when (type) {

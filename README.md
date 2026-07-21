@@ -4,9 +4,39 @@
 
 A Jetpack Compose Android sample app that demonstrates common Agora RTC use cases with small, focused screens. The project is useful when you want to see how individual Agora APIs fit into a modern Compose application.
 
-## Preview
+## Screenshot Checklist
 
-<img src="art/screenshot-videocalling.png" alt="Agora Android Compose video call sample showing two emulator screens with Meet-style video tiles, call stats, and call controls" width="900">
+Use this table as the screenshot inventory for the README, docs, or release assets. Add new images under `art/screenshots/` and replace `Coming soon` with an image preview.
+
+| Group | App Label | Screenshot |
+| --- | --- | --- |
+| Basic | Join Video Channel (With Token) | Coming soon |
+| Basic | Join Video Channel | <img src="art/screenshot-videocalling.png" alt="Join Video Channel screenshot" width="220"> |
+| Basic | Join Audio Channel | Coming soon |
+| Advance | Live Streaming | Coming soon |
+| Advance | RTMP Streaming | Coming soon |
+| Advance | Media Metadata | Coming soon |
+| Advance | Voice Effects | Coming soon |
+| Advance | Origin Audio Data | Coming soon |
+| Advance | Custom Audio Source | Coming soon |
+| Advance | Custom Audio Render | Coming soon |
+| Advance | Origin Video Data | Coming soon |
+| Advance | Custom Video Source | Coming soon |
+| Advance | Custom Video Render | Coming soon |
+| Advance | Picture In Picture | Coming soon |
+| Advance | Join Multi Channel | Coming soon |
+| Advance | Channel Encryption | Coming soon |
+| Advance | Play Audio Files | Coming soon |
+| Advance | Pre Call Test | Coming soon |
+| Advance | Media Recorder | Coming soon |
+| Advance | Media Player | Coming soon |
+| Advance | Screen Sharing | Coming soon |
+| Advance | Video Process Extension | Coming soon |
+| Advance | Rhythm Player | Coming soon |
+| Advance | Local Video Transcoding | Coming soon |
+| Advance | Send Data Stream | Coming soon |
+| Advance | Host Across Channel | Coming soon |
+| Advance | Spatial Sound | Coming soon |
 
 ## What Is Included
 

@@ -13,9 +13,20 @@ import android.view.View
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -25,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -39,6 +51,7 @@ import io.agora.api.example.compose.ui.common.SliderRaw
 import io.agora.api.example.compose.ui.common.SwitchRaw
 import io.agora.api.example.compose.ui.common.TwoVideoView
 import io.agora.api.example.compose.ui.common.TwoVideoViewType
+import io.agora.api.example.compose.ui.common.VideoCallStatsPanel
 import io.agora.api.example.compose.ui.common.VideoStatsInfo
 import io.agora.api.example.compose.utils.TokenUtils
 import io.agora.rtc2.ChannelMediaOptions
@@ -371,9 +384,26 @@ private fun ScreenSharingView(
     onScreenVolume: (Float) -> Unit,
     onShareScreenOnly: (Boolean) -> Unit,
 ) {
-    Column {
+    var statsExpanded by rememberSaveable { mutableStateOf(false) }
+    val statsMap = buildMap {
+        if (localUid != 0) {
+            put(localUid, localStats)
+        }
+        if (remoteUid != 0) {
+            put(remoteUid, remoteStats)
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFF101318))
+    ) {
         TwoVideoView(
-            modifier = Modifier.height(400.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(400.dp)
+                .padding(12.dp),
             type = TwoVideoViewType.Row,
             localUid = localUid,
             remoteUid = remoteUid,
@@ -383,54 +413,79 @@ private fun ScreenSharingView(
             remoteRender = { view, id, _ -> remoteRender(view, id) },
         )
 
+        VideoCallStatsPanel(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            statsMap = statsMap,
+            expanded = statsExpanded,
+            onExpandedChange = { statsExpanded = it }
+        )
+
         Spacer(modifier = Modifier.weight(1.0f))
 
-        SwitchRaw(
-            title = stringResource(id = R.string.screen_sharing_local_preview),
-            checked = isScreenPreview,
-            enable = isJoined && isScreenSharing
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(16.dp)
+                .heightIn(max = 360.dp),
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            tonalElevation = 3.dp
         ) {
-            onScreenPreview(it)
-        }
-        SwitchRaw(
-            title = stringResource(id = R.string.screen_sharing_audio),
-            enable = isJoined && isScreenSharing
-        ) {
-            onScreenAudio(it)
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            SwitchRaw(
-                title = stringResource(id = R.string.screen_sharing_share_screen_only),
-                checked = shareScreenOnly,
-                enable = !isJoined
+            Column(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(vertical = 12.dp)
             ) {
-                onShareScreenOnly(it)
+                SwitchRaw(
+                    title = stringResource(id = R.string.screen_sharing_local_preview),
+                    checked = isScreenPreview,
+                    enable = isJoined && isScreenSharing
+                ) {
+                    onScreenPreview(it)
+                }
+                SwitchRaw(
+                    title = stringResource(id = R.string.screen_sharing_audio),
+                    enable = isJoined && isScreenSharing
+                ) {
+                    onScreenAudio(it)
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    SwitchRaw(
+                        title = stringResource(id = R.string.screen_sharing_share_screen_only),
+                        checked = shareScreenOnly,
+                        enable = !isJoined
+                    ) {
+                        onShareScreenOnly(it)
+                    }
+                }
+                DropdownMenuRaw(
+                    title = "Scenario Type",
+                    options = listOf(
+                        "Document" to Constants.ScreenScenarioType.SCREEN_SCENARIO_DOCUMENT,
+                        "Gaming" to Constants.ScreenScenarioType.SCREEN_SCENARIO_GAMING,
+                        "Video" to Constants.ScreenScenarioType.SCREEN_SCENARIO_VIDEO,
+                    ),
+                    enable = isJoined && isScreenSharing
+                ) { _, option ->
+                    onScreenScenario(option.second)
+                }
+                SliderRaw(
+                    title = "Capture Volume",
+                    value = 1.0f,
+                    enable = isJoined && isScreenSharing
+                ) {
+                    onScreenVolume(it)
+                }
+                ChannelNameInput(
+                    channelName = channelName,
+                    isJoined = isJoined,
+                    onJoinClick = onJoinClick,
+                    onLeaveClick = onLeaveClick
+                )
             }
         }
-        DropdownMenuRaw(
-            title = "Scenario Type",
-            options = listOf(
-                "Document" to Constants.ScreenScenarioType.SCREEN_SCENARIO_DOCUMENT,
-                "Gaming" to Constants.ScreenScenarioType.SCREEN_SCENARIO_GAMING,
-                "Video" to Constants.ScreenScenarioType.SCREEN_SCENARIO_VIDEO,
-            ),
-            enable = isJoined && isScreenSharing
-        ) { _, option ->
-            onScreenScenario(option.second)
-        }
-        SliderRaw(
-            title = "Capture Volume",
-            value = 1.0f,
-            enable = isJoined && isScreenSharing
-        ) {
-            onScreenVolume(it)
-        }
-        ChannelNameInput(
-            channelName = channelName,
-            isJoined = isJoined,
-            onJoinClick = onJoinClick,
-            onLeaveClick = onLeaveClick
-        )
     }
 }
 

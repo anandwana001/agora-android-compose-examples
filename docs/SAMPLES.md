@@ -9,7 +9,7 @@ If you are new to Agora vocabulary, read [Feature Guide For Android Engineers](F
 | Sample | Source | Demonstrates |
 | --- | --- | --- |
 | Join Video Channel (With Token) | `JoinChannelVideoToken.kt` | Joining a video channel with a token pasted at runtime. |
-| Join Video Channel | `JoinChannelVideo.kt` | Joining a video channel, enabling camera preview, rendering local and remote video. |
+| Join Video Channel | `JoinChannelVideo.kt` | Joining a video channel, enabling camera preview, rendering local and remote video. See [JoinChannelVideo](JOIN_CHANNEL_VIDEO.md). |
 | Join Audio Channel | `JoinChannelAudio.kt` | Joining an audio-only channel and controlling basic audio parameters. |
 
 ## Advance Samples
