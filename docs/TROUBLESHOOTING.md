@@ -47,6 +47,8 @@ Check:
 - The token is not expired.
 - The emulator has working internet access.
 
+If client registration is disabled, run `npm run chat:test-tokens` from the project root to create local test users and print fresh Chat user tokens. Paste the token for the exact same user ID into the app.
+
 ## Chat 1:1 Message Does Not Send
 
 Check:
@@ -58,6 +60,15 @@ Check:
 - The target user exists even if they are currently offline.
 
 Agora Chat SDK supports offline message sync. If `a1` sends to `a2` while `a2` is offline, `a2` can receive the message after logging in, subject to your Agora Chat project settings and token/user validity.
+
+## Chat GIF Sends But Has No Preview
+
+Check:
+
+- The sender shows `GIF sent` rather than only `Sending GIF`.
+- The receiver logs a received `IMAGE` message and the SDK finishes `downloadAttachment`.
+- The app was rebuilt with the Coil dependencies after pulling the GIF preview change.
+- The selected file is a real `.gif` file and is smaller than the Chat project file-size limit.
 
 ## Chat Typing Indicator Is Late Or Missing
 

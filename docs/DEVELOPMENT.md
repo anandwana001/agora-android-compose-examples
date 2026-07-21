@@ -40,6 +40,7 @@ Samples that use `ChatClient` should:
 - Log in before sending messages, creating groups, subscribing to presence, or sending typing signals.
 - Use `ChatMessage.ChatType.Chat` for direct 1:1 chat.
 - Use `ChatMessage.ChatType.GroupChat` for group chat.
+- Use `ChatMessage.createGifImageMessage` for GIF image messages and handle received GIFs as image bodies with `ImageMessageBody.isGif()`.
 - Treat typing as an online-only realtime signal.
 - Deduplicate incoming messages by message ID.
 - Mutate Compose state only from the UI coroutine scope.

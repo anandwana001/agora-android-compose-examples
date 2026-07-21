@@ -45,8 +45,8 @@ If you are new to Agora vocabulary, read [Feature Guide For Android Engineers](F
 
 | Sample | Source | Demonstrates |
 | --- | --- | --- |
-| 1:1 Chat | `ChatLab.kt` | Agora Chat SDK direct messages, local conversation history, delivery/read callbacks. |
-| Group Chat | `ChatLab.kt` | Create or join a Chat group and send group messages. |
+| 1:1 Chat | `ChatLab.kt` | Agora Chat SDK direct messages, GIF image messages with previews, local conversation history, delivery/read callbacks. |
+| Group Chat | `ChatLab.kt` | Create or join a Chat group and send text or GIF image messages. |
 | Typing Indicator | `ChatLab.kt` | WhatsApp-like typing signals using lightweight Chat command messages. |
 | Presence | `ChatLab.kt` | Subscribe to user presence and show online state. |
 | Message Reactions | `ChatLab.kt` | Native Chat SDK reactions on message IDs. |
@@ -57,9 +57,9 @@ Use two emulators or devices:
 
 1. Device A: set `User ID = a1`, `Target User ID = a2`.
 2. Device B: set `User ID = a2`, `Target User ID = a1`.
-3. If the users do not exist yet, use **Register demo user** on each device with password auth.
+3. If the users do not exist yet and client registration is enabled, use **Register demo user** on each device with password auth. If registration is disabled, run `npm run chat:test-tokens` and log in with the printed Chat user tokens.
 4. Log in on both devices.
-5. Send messages both ways to verify history, delivery/read callbacks, typing, presence, and reactions.
+5. Send text and GIF messages both ways to verify previews, history, delivery/read callbacks, typing, presence, and reactions.
 
 For production, create Chat users and issue Chat user tokens from your backend. Do not use client-side demo registration in a production app.
 

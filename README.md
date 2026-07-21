@@ -13,7 +13,7 @@ A Jetpack Compose Android sample app that demonstrates common Agora RTC use case
 - Basic audio and video channel joining examples.
 - Token-based and App Certificate-based token generation flows.
 - Live streaming, RTMP streaming, media metadata, channel encryption, media recording, media player, screen sharing, picture-in-picture, spatial audio, and data stream examples.
-- Agora Chat SDK examples for 1:1 chat, group chat, typing indicators, presence, and reactions.
+- Agora Chat SDK examples for 1:1 chat, group chat, GIF image messages, typing indicators, presence, and reactions.
 - Custom audio/video source and render examples.
 - Compose-first navigation, shared controls, and settings for video profile, frame rate, orientation, and Agora area code.
 
@@ -54,6 +54,15 @@ Start here, then jump into the topic you need:
 `AGORA_APP_ID` is required for RTC samples. `AGORA_CHAT_APP_KEY` is required for Chat SDK samples and must be the Agora Chat app key, usually in `org#app` format. RTC App ID and Chat app key are not interchangeable. `AGORA_TOKEN_SERVER_URL` is recommended for token-secured RTC samples. For an emulator talking to a token server on your Mac, use `http://10.0.2.2:<port>/...`.
 
 `AGORA_APP_CERT` is optional and should only be used for local demos without a token server. Production apps must generate tokens on a trusted backend rather than shipping an App Certificate in the client.
+
+For Chat projects where client-side user registration is disabled, generate local test users and Chat user tokens from your workstation:
+
+```bash
+npm install
+npm run chat:test-tokens
+```
+
+Paste the printed user token into the Chat sample with auth mode set to **Token**. The helper is only for local testing and reads credentials from `local.properties`; production apps should use a trusted backend.
 
 ## Requirements
 

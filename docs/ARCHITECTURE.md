@@ -93,8 +93,9 @@ Chat samples follow the same lifecycle idea with `ChatClient`:
 2. Log in with a Chat user/password or a Chat user token from your backend.
 3. Use `ChatMessage.ChatType.Chat` for direct 1:1 messages.
 4. Use `ChatMessage.ChatType.GroupChat` for group messages.
-5. Add message, connection, and presence listeners while the screen is active.
-6. Remove listeners and log out when leaving the screen.
+5. Use `ChatMessage.createGifImageMessage` for GIF image messages.
+6. Add message, connection, and presence listeners while the screen is active.
+7. Remove listeners and log out when leaving the screen.
 
 ## State Guidelines
 
@@ -149,12 +150,15 @@ Video samples request camera and microphone permissions. Audio-only samples requ
 
 Chat SDK user tokens are separate from RTC media tokens. The Chat samples can log in with demo passwords for local testing or accept a Chat token pasted into the login field.
 
+For local token testing without a full backend, `scripts/chat-test-tokens.mjs` reads `local.properties`, creates `a1` and `a2` through Agora Chat REST if needed, and prints Chat user tokens. This helper is for demos only; production token issuance belongs on a trusted backend.
+
 ## Chat SDK Behavior
 
 `ChatLab.kt` powers the Chat group. It demonstrates:
 
 - Direct 1:1 chat.
 - Group chat.
+- GIF image messages with local and downloaded previews.
 - Typing indicators through online-only command messages.
 - Presence state.
 - Message delivery/read callbacks.

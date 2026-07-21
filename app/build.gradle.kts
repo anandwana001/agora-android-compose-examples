@@ -127,6 +127,8 @@ dependencies {
     implementation(libs.androidx.material.icons.extended)
     implementation(libs.okhttp)
     implementation(libs.logging.interceptor)
+    implementation(libs.coil.compose)
+    implementation(libs.coil.gif)
 
     if (File(localSdkPath).exists()) {
         implementation(fileTree(localSdkPath).include("*.jar", "*.aar"))

@@ -1,7 +1,14 @@
 package io.agora.api.example.compose.samples
 
+import android.content.Context
+import android.net.Uri
+import android.os.Build
+import android.provider.OpenableColumns
 import android.util.Log
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,7 +32,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Gif
 import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Refresh
@@ -62,7 +71,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
@@ -70,6 +81,11 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import coil.ImageLoader
+import coil.compose.AsyncImage
+import coil.decode.GifDecoder
+import coil.decode.ImageDecoderDecoder
+import coil.request.ImageRequest
 import io.agora.CallBack
 import io.agora.ConnectionListener
 import io.agora.MessageListener
@@ -85,18 +101,22 @@ import io.agora.chat.Conversation
 import io.agora.chat.Group
 import io.agora.chat.GroupManager
 import io.agora.chat.GroupOptions
+import io.agora.chat.ImageMessageBody
 import io.agora.chat.Presence
 import io.agora.chat.TextMessageBody
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.UUID
 
 private const val ChatLogTag = "AgoraChatLab"
 private const val TypingAction = "typing"
+private const val ChatErrorUserAlreadyLogin = 200
 private val ChatReactions = listOf("👍", "❤️", "😂", "😮", "🎉")
 
 private enum class ChatMode(
@@ -141,6 +161,8 @@ private enum class ChatAuthMode { Password, Token }
 
 private enum class ChatDeliveryState { Sending, Sent, Delivered, Read, Failed, None }
 
+private enum class ChatTimelineKind { Text, Image, Gif }
+
 private data class ChatTimelineItem(
     val id: String,
     val senderId: String,
@@ -150,6 +172,9 @@ private data class ChatTimelineItem(
     val timeMillis: Long = System.currentTimeMillis(),
     val deliveryState: ChatDeliveryState = ChatDeliveryState.None,
     val reaction: String? = null,
+    val kind: ChatTimelineKind = ChatTimelineKind.Text,
+    val mediaLocalPath: String? = null,
+    val mediaRemoteUrl: String? = null,
 )
 
 @Composable
@@ -254,9 +279,8 @@ private fun ChatLab(mode: ChatMode) {
         val conversation = chatClient().chatManager()
             .getConversation(conversationId, mode.conversationType, true)
         conversation?.getAllMessages().orEmpty().takeLast(40).forEach { message ->
-            val body = message.getBody() as? TextMessageBody ?: return@forEach
             if (timeline.none { it.id == message.getMsgId() }) {
-                timeline += message.toTimelineItem(body.getMessage(), userId)
+                message.toTimelineItem(userId)?.let { timeline += it }
             }
         }
     }
@@ -270,10 +294,13 @@ private fun ChatLab(mode: ChatMode) {
         }
         isBusy = true
         status = "Registering $cleanUserId..."
+        if (!initializeChatClient()) {
+            isBusy = false
+            return
+        }
         scope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
-                    check(initializeChatClient()) { "AGORA_CHAT_APP_KEY is missing" }
                     chatClient().createAccount(cleanUserId, cleanPassword)
                 }
             }
@@ -295,12 +322,24 @@ private fun ChatLab(mode: ChatMode) {
             appendSystem("User ID and ${if (authMode == ChatAuthMode.Token) "token" else "password"} are required.")
             return
         }
-        isBusy = true
-        status = "Logging in as $cleanUserId..."
         if (!initializeChatClient()) {
             isBusy = false
             return
         }
+        val currentUser = chatClient().getCurrentUser().orEmpty()
+        if (chatClient().isLoggedIn) {
+            val loggedInUser = currentUser.ifBlank { cleanUserId }
+            userId = loggedInUser
+            isBusy = false
+            isLoggedIn = true
+            isConnected = chatClient().isConnected
+            status = "Already logged in as $loggedInUser"
+            appendSystem("Already logged in as $loggedInUser. Logout first if you need to switch users.")
+            loadLocalConversation()
+            return
+        }
+        isBusy = true
+        status = "Logging in as $cleanUserId..."
         val callback = object : CallBack {
             override fun onSuccess() {
                 scope.launch {
@@ -318,6 +357,17 @@ private fun ChatLab(mode: ChatMode) {
 
             override fun onError(code: Int, error: String?) {
                 scope.launch {
+                    if (code == ChatErrorUserAlreadyLogin) {
+                        val loggedInUser = chatClient().getCurrentUser().orEmpty().ifBlank { cleanUserId }
+                        userId = loggedInUser
+                        isBusy = false
+                        isLoggedIn = true
+                        isConnected = chatClient().isConnected
+                        status = "Already logged in as $loggedInUser"
+                        appendSystem("Already logged in as $loggedInUser. You can send now, or logout to switch users.")
+                        loadLocalConversation()
+                        return@launch
+                    }
                     isBusy = false
                     isLoggedIn = false
                     isConnected = false
@@ -416,6 +466,64 @@ private fun ChatLab(mode: ChatMode) {
         chatClient().chatManager().sendMessage(message)
     }
 
+    fun sendGif(uri: Uri) {
+        val conversationId = targetId.trim()
+        if (!isLoggedIn || conversationId.isBlank()) return
+        scope.launch {
+            val gifFileResult = withContext(Dispatchers.IO) {
+                runCatching { context.copyGifUriToCache(uri) }
+            }
+            val gifFile = gifFileResult.getOrElse { error ->
+                snackbarHostState.showSnackbar("GIF pick failed: ${error.message ?: error.javaClass.simpleName}")
+                return@launch
+            }
+            val message = ChatMessage.createGifImageMessage(gifFile.absolutePath, conversationId).apply {
+                setChatType(mode.chatType)
+            }
+            Log.d(ChatLogTag, "Sending GIF msgId=${message.getMsgId()} from=$userId to=$conversationId type=${mode.chatType}")
+            val localItem = ChatTimelineItem(
+                id = message.getMsgId(),
+                senderId = userId,
+                text = gifFile.name,
+                mine = true,
+                deliveryState = ChatDeliveryState.Sending,
+                kind = ChatTimelineKind.Gif,
+                mediaLocalPath = gifFile.absolutePath,
+            )
+            timeline += localItem
+            appendSystem("Sending GIF ${message.getMsgId()} to $conversationId...")
+            message.setMessageStatusCallback(object : CallBack {
+                override fun onSuccess() {
+                    Log.d(ChatLogTag, "GIF send success msgId=${message.getMsgId()} to=$conversationId")
+                    scope.launch {
+                        updateMessage(message.getMsgId()) {
+                            it.copy(deliveryState = ChatDeliveryState.Sent)
+                        }
+                        status = "GIF sent"
+                        appendSystem("GIF sent to $conversationId. Message ID: ${message.getMsgId()}")
+                    }
+                }
+
+                override fun onError(code: Int, error: String?) {
+                    Log.e(ChatLogTag, "GIF send failed msgId=${message.getMsgId()} to=$conversationId code=$code error=${error.orEmpty()}")
+                    scope.launch {
+                        updateMessage(message.getMsgId()) {
+                            it.copy(deliveryState = ChatDeliveryState.Failed)
+                        }
+                        status = "GIF send failed"
+                        appendSystem("GIF send failed (${code}): ${error.orEmpty()}")
+                        snackbarHostState.showSnackbar("GIF send failed ($code): ${error.orEmpty()}")
+                    }
+                }
+
+                override fun onProgress(progress: Int, status: String?) {
+                    Log.d(ChatLogTag, "GIF send progress msgId=${message.getMsgId()} progress=$progress status=${status.orEmpty()}")
+                }
+            })
+            chatClient().chatManager().sendMessage(message)
+        }
+    }
+
     fun createGroup() {
         val cleanName = groupName.trim().ifBlank { "Agora Demo Group" }
         val invitees = targetId.split(",").map { it.trim() }.filter { it.isNotBlank() }.toTypedArray()
@@ -504,14 +612,41 @@ private fun ChatLab(mode: ChatMode) {
             override fun onMessageReceived(messages: MutableList<ChatMessage>?) {
                 scope.launch {
                     messages.orEmpty().forEach { message ->
-                        val body = message.getBody() as? TextMessageBody ?: return@forEach
+                        Log.d(
+                            ChatLogTag,
+                            "Received message msgId=${message.getMsgId()} from=${message.getFrom()} to=${message.getTo()} type=${message.getType()}"
+                        )
                         if (timeline.none { it.id == message.getMsgId() }) {
-                            timeline += message.toTimelineItem(body.getMessage(), userId)
+                            message.toTimelineItem(userId)?.let {
+                                timeline += it
+                                if (it.kind == ChatTimelineKind.Gif) {
+                                    appendSystem("Received GIF from ${message.getFrom()}. Message ID: ${message.getMsgId()}")
+                                }
+                            }
+                        }
+                        if (message.getType() == ChatMessage.Type.IMAGE) {
+                            chatClient().chatManager().downloadAttachment(message)
                         }
                         scope.launch(Dispatchers.IO) {
                             runCatching {
                                 chatClient().chatManager().ackMessageRead(message.getFrom(), message.getMsgId())
                             }.onFailure { Log.d(ChatLogTag, "Read ack failed", it) }
+                        }
+                    }
+                }
+            }
+
+            override fun onMessageChanged(message: ChatMessage?, change: Any?) {
+                if (message == null) return
+                scope.launch {
+                    message.toTimelineItem(userId)?.let { changedItem ->
+                        updateMessage(message.getMsgId()) {
+                            it.copy(
+                                text = changedItem.text,
+                                mediaLocalPath = changedItem.mediaLocalPath,
+                                mediaRemoteUrl = changedItem.mediaRemoteUrl,
+                                deliveryState = changedItem.deliveryState,
+                            )
                         }
                     }
                 }
@@ -551,7 +686,7 @@ private fun ChatLab(mode: ChatMode) {
             override fun onReactionChanged(changes: MutableList<io.agora.chat.MessageReactionChange>?) {
                 scope.launch {
                     changes.orEmpty().forEach { change ->
-                        val reaction = change.getMessageReactionList().firstOrNull()?.getReaction()
+                        val reaction = change.getMessageReactionList()?.firstOrNull()?.getReaction()
                         if (reaction != null) {
                             reactionsByMessageId[change.getMessageId()] = reaction
                             updateMessage(change.getMessageId()) { it.copy(reaction = reaction) }
@@ -619,6 +754,14 @@ private fun ChatLab(mode: ChatMode) {
                 client.chatManager().addMessageListener(messageListener)
                 client.addConnectionListener(connectionListener)
                 client.presenceManager().addListener(presenceListener)
+                if (client.isLoggedIn) {
+                    isLoggedIn = true
+                    isConnected = client.isConnected
+                    client.getCurrentUser()?.takeIf { it.isNotBlank() }?.let { currentUser ->
+                        userId = currentUser
+                        status = "Already logged in as $currentUser"
+                    }
+                }
             }.onFailure { error ->
                 Log.e(ChatLogTag, "Failed to register Chat SDK listeners", error)
                 appendSystem("Chat listener setup failed: ${error.message ?: error.javaClass.simpleName}")
@@ -679,6 +822,7 @@ private fun ChatLab(mode: ChatMode) {
         onCreateGroupClick = { createGroup() },
         onJoinGroupClick = { joinGroup() },
         onSendClick = { sendText() },
+        onGifPicked = { uri -> sendGif(uri) },
         onReactionClick = { messageId, reaction -> addReaction(messageId, reaction) },
         snackbarHostState = snackbarHostState,
     )
@@ -712,8 +856,22 @@ private fun subscribePresence(
     )
 }
 
-private fun ChatMessage.toTimelineItem(text: String, localUserId: String): ChatTimelineItem {
+private fun ChatMessage.toTimelineItem(localUserId: String): ChatTimelineItem? {
     val mine = direct() == ChatMessage.Direct.SEND || getFrom() == localUserId
+    val body = getBody()
+    val text = when (body) {
+        is TextMessageBody -> body.getMessage()
+        is ImageMessageBody -> body.displayName().ifBlank {
+            body.getFileName().ifBlank { if (body.isGif()) "GIF image" else "Image" }
+        }
+        else -> return null
+    }
+    val kind = when {
+        body is ImageMessageBody && body.isGif() -> ChatTimelineKind.Gif
+        body is ImageMessageBody -> ChatTimelineKind.Image
+        else -> ChatTimelineKind.Text
+    }
+    val imageBody = body as? ImageMessageBody
     return ChatTimelineItem(
         id = getMsgId(),
         senderId = if (mine) localUserId else getFrom().orEmpty(),
@@ -728,7 +886,13 @@ private fun ChatMessage.toTimelineItem(text: String, localUserId: String): ChatT
             status() == ChatMessage.Status.INPROGRESS -> ChatDeliveryState.Sending
             else -> ChatDeliveryState.None
         },
-        reaction = getMessageReaction().firstOrNull()?.getReaction(),
+        reaction = getMessageReaction()?.firstOrNull()?.getReaction(),
+        kind = kind,
+        mediaLocalPath = imageBody?.getLocalUrl()
+            ?: imageBody?.getLocalUri()?.toString()
+            ?: imageBody?.thumbnailLocalPath()
+            ?: imageBody?.thumbnailLocalUri()?.toString(),
+        mediaRemoteUrl = imageBody?.getRemoteUrl(),
     )
 }
 
@@ -764,10 +928,29 @@ private fun ChatLabScreen(
     onCreateGroupClick: () -> Unit,
     onJoinGroupClick: () -> Unit,
     onSendClick: () -> Unit,
+    onGifPicked: (Uri) -> Unit,
     onReactionClick: (String, String) -> Unit,
     snackbarHostState: SnackbarHostState,
 ) {
+    val context = LocalContext.current.applicationContext
     val listState = rememberLazyListState()
+    val imageLoader = remember {
+        ImageLoader.Builder(context)
+            .components {
+                if (Build.VERSION.SDK_INT >= 28) {
+                    add(ImageDecoderDecoder.Factory())
+                } else {
+                    add(GifDecoder.Factory())
+                }
+            }
+            .build()
+    }
+    DisposableEffect(imageLoader) {
+        onDispose { imageLoader.shutdown() }
+    }
+    val gifPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) onGifPicked(uri)
+    }
     LaunchedEffect(timeline.size) {
         if (timeline.isNotEmpty()) {
             listState.animateScrollToItem(timeline.lastIndex)
@@ -812,6 +995,7 @@ private fun ChatLabScreen(
                 text = messageText,
                 onTextChange = onMessageTextChange,
                 onSendClick = onSendClick,
+                onGifClick = { gifPicker.launch("image/gif") },
                 enabled = isLoggedIn && targetId.isNotBlank() && !isBusy,
             )
         },
@@ -858,6 +1042,7 @@ private fun ChatLabScreen(
                     ChatBubble(
                         item = item,
                         selected = selectedMessageId == item.id,
+                        imageLoader = imageLoader,
                         onClick = { onSelectMessage(item.id) },
                     )
                 }
@@ -1023,8 +1208,10 @@ private fun DateChip() {
 private fun ChatBubble(
     item: ChatTimelineItem,
     selected: Boolean,
+    imageLoader: ImageLoader,
     onClick: () -> Unit,
 ) {
+    val context = LocalContext.current
     val alignment = when {
         item.system -> Alignment.Center
         item.mine -> Alignment.CenterEnd
@@ -1059,7 +1246,53 @@ private fun ChatBubble(
                         fontWeight = FontWeight.Bold,
                     )
                 }
-                Text(text = item.text, style = MaterialTheme.typography.bodyLarge)
+                when (item.kind) {
+                    ChatTimelineKind.Text -> {
+                        Text(text = item.text, style = MaterialTheme.typography.bodyLarge)
+                    }
+                    ChatTimelineKind.Image,
+                    ChatTimelineKind.Gif -> {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            item.mediaLocalPath?.takeIf { it.isNotBlank() }?.let { localPath ->
+                                AsyncImage(
+                                    model = ImageRequest.Builder(context)
+                                        .data(localPath)
+                                        .crossfade(true)
+                                        .build(),
+                                    imageLoader = imageLoader,
+                                    contentDescription = if (item.kind == ChatTimelineKind.Gif) "GIF preview" else "Image preview",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .widthIn(max = 240.dp)
+                                        .aspectRatio(4f / 3f)
+                                        .clip(RoundedCornerShape(8.dp)),
+                                )
+                            } ?: Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Icon(
+                                    imageVector = if (item.kind == ChatTimelineKind.Gif) Icons.Filled.Gif else Icons.Filled.Image,
+                                    contentDescription = null,
+                                    tint = Color(0xFF00856F),
+                                )
+                                Text(
+                                    text = if (item.kind == ChatTimelineKind.Gif) "Downloading GIF..." else "Downloading image...",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
+                            Text(
+                                text = item.text,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color(0xFF60706B),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
                 Row(
                     modifier = Modifier.align(Alignment.End),
                     verticalAlignment = Alignment.CenterVertically,
@@ -1126,6 +1359,7 @@ private fun ChatComposer(
     text: String,
     onTextChange: (String) -> Unit,
     onSendClick: () -> Unit,
+    onGifClick: () -> Unit,
     enabled: Boolean,
 ) {
     Surface(
@@ -1153,6 +1387,18 @@ private fun ChatComposer(
             )
             Surface(
                 shape = CircleShape,
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            ) {
+                IconButton(
+                    onClick = onGifClick,
+                    enabled = enabled,
+                ) {
+                    Icon(Icons.Filled.Gif, contentDescription = "Send GIF")
+                }
+            }
+            Surface(
+                shape = CircleShape,
                 color = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
             ) {
@@ -1169,6 +1415,27 @@ private fun ChatComposer(
 
 private fun Long.chatTime(): String =
     SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date(this))
+
+private fun Context.copyGifUriToCache(uri: Uri): File {
+    val displayName = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+        ?.use { cursor ->
+            val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+            if (cursor.moveToFirst() && index >= 0) cursor.getString(index) else null
+        }
+        ?.takeIf { it.isNotBlank() }
+        ?: "chat-${UUID.randomUUID()}.gif"
+    val safeName = displayName
+        .substringAfterLast('/')
+        .replace(Regex("[^A-Za-z0-9._-]"), "_")
+        .let { if (it.endsWith(".gif", ignoreCase = true)) it else "$it.gif" }
+    val output = File(cacheDir, "chat-gifs/${UUID.randomUUID()}-$safeName")
+    output.parentFile?.mkdirs()
+    contentResolver.openInputStream(uri).use { input ->
+        requireNotNull(input) { "Unable to open GIF" }
+        output.outputStream().use { outputStream -> input.copyTo(outputStream) }
+    }
+    return output
+}
 
 @Preview(showBackground = true)
 @Composable
@@ -1206,6 +1473,7 @@ private fun ChatLabScreenPreview() {
         onCreateGroupClick = {},
         onJoinGroupClick = {},
         onSendClick = {},
+        onGifPicked = {},
         onReactionClick = { _, _ -> },
         snackbarHostState = SnackbarHostState(),
     )

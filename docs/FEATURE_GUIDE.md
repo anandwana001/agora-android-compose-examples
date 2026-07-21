@@ -128,6 +128,7 @@ What it demonstrates:
 
 - 1:1 conversations with Agora Chat users.
 - Group chat with create, join, and send flows.
+- GIF image messages with local and received previews.
 - Local conversation history from the Chat SDK database.
 - Delivery and read callbacks from the Chat SDK.
 - WhatsApp-like typing signals using lightweight command messages.
@@ -144,6 +145,7 @@ Key ideas:
 - Production apps should create users and issue Chat user tokens from a trusted backend.
 - Direct chat uses `ChatMessage.ChatType.Chat`.
 - Group chat uses `ChatMessage.ChatType.GroupChat` and a group ID.
+- GIF messages use `ChatMessage.createGifImageMessage`; the SDK uploads the image and the UI renders downloaded/local media with Coil.
 - Typing is intentionally implemented as an online-only command message, not durable message history.
 - Reactions use the Chat SDK reaction APIs against message IDs.
 
@@ -157,8 +159,8 @@ How to test 1:1 chat:
 
 1. On device A, open **Chat > 1:1 Chat**, set `User ID = a1`, set `Target User ID = a2`.
 2. On device B, open **Chat > 1:1 Chat**, set `User ID = a2`, set `Target User ID = a1`.
-3. If these users are not created yet, use **Register demo user** once on each device.
-4. Log in on both devices and send messages both ways.
+3. If these users are not created yet, use **Register demo user** once on each device when password registration is enabled. If registration is disabled, run `npm run chat:test-tokens` and use the printed Chat user tokens.
+4. Log in on both devices and send text and GIF messages both ways.
 5. Open the typing, presence, and reactions samples to verify those dedicated behaviors.
 
 Production notes:

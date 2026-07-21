@@ -90,6 +90,23 @@ Agora Chat uses registered Chat users. To test 1:1 chat, use two devices or emul
 
 For local demos, use **Register demo user** once for each user when password auth is enabled, then log in on both devices. For production, create users and issue Chat user tokens from your backend. The Chat SDK handles conversations and offline message sync after login; push notification setup still belongs in your production app configuration.
 
+To test GIF messages, log in with the same two-user setup, open **1:1 Chat** or **Group Chat**, tap the GIF button in the composer, and choose a `.gif` file from the device picker. The app copies the selected GIF into its cache and sends it with the Chat SDK `createGifImageMessage` API. The receiving device should show a **GIF image** bubble, and delivery/read ticks should update the same way as text messages.
+
+Password and token auth are separate test paths:
+
+- **Password** is simplest for local testing. The Chat user must exist first; tap **Register demo user** once for `a1` and once for `a2`, then log in with the same password.
+- **Token** is for production-style testing. Paste a backend-issued **Chat user token** for that exact Chat user ID. Do not paste an RTC token, App Certificate, or App ID.
+- **User does not exist** means the Chat user was not created in the Chat project behind `AGORA_CHAT_APP_KEY`, or you are using a token/password for a different Chat app key.
+
+If client-side registration is disabled and you need to test immediately, use the local helper:
+
+```bash
+npm install
+npm run chat:test-tokens
+```
+
+The helper reads `AGORA_APP_ID`, `AGORA_APP_CERT`, and `AGORA_CHAT_APP_KEY` from `local.properties`, creates test users `a1` and `a2` through Agora Chat REST if needed, and prints fresh Chat user tokens for the Android sample. By default it uses the REST host `a61.chat.agora.io`; set `AGORA_CHAT_REST_HOST=...` in `local.properties` if your Chat project uses a different REST region.
+
 ## Use a Local Agora SDK
 
 By default, the app resolves Agora dependencies from Maven:
