@@ -37,6 +37,11 @@ Use this table as the screenshot inventory for the README, docs, or release asse
 | Advance | Send Data Stream | Coming soon |
 | Advance | Host Across Channel | Coming soon |
 | Advance | Spatial Sound | Coming soon |
+| Chat | 1:1 Chat | [GIF image message demo](art/chat-gif.mov) |
+| Chat | Group Chat | Coming soon |
+| Chat | Typing Indicator | Coming soon |
+| Chat | Presence | Coming soon |
+| Chat | Message Reactions | Coming soon |
 
 ## What Is Included
 
@@ -47,6 +52,19 @@ Use this table as the screenshot inventory for the README, docs, or release asse
 - Custom audio/video source and render examples.
 - Compose-first navigation, shared controls, and settings for video profile, frame rate, orientation, and Agora area code.
 
+## Chat SDK Features
+
+The **Chat** section of the app demonstrates Agora Chat SDK flows in one shared Compose screen:
+
+- **1:1 Chat**: direct text messages, local conversation history, delivery callbacks, and read callbacks.
+- **Group Chat**: create or join a Chat group, then send messages to the group conversation.
+- **GIF image messages**: pick a `.gif` from the Android document picker, send it with `ChatMessage.createGifImageMessage`, and preview sent or received GIFs in the message bubble.
+- **Typing Indicator**: lightweight command messages for "user is typing" UI.
+- **Presence**: publish and subscribe to online presence state.
+- **Message Reactions**: add native Chat SDK reactions to existing messages.
+
+Chat users are separate from RTC UIDs. The Chat samples require `AGORA_CHAT_APP_KEY` and real Agora Chat users. Password login uses a Chat user password. Token login uses a **Chat user token** generated for the exact same Chat user ID; RTC tokens, App IDs, and App Certificates cannot be pasted into the Chat token field.
+
 ## Documentation
 
 Start here, then jump into the topic you need:
@@ -55,6 +73,8 @@ Start here, then jump into the topic you need:
 - [Architecture](docs/ARCHITECTURE.md): project layout, navigation, sample registration, lifecycle, state, and shared utilities.
 - [Feature Guide](docs/FEATURE_GUIDE.md): Agora vocabulary and plain-English explanations of every implemented sample.
 - [Sample Catalog](docs/SAMPLES.md): every included sample, where it lives, and what it demonstrates.
+- [Chat GIF Messages](docs/CHAT_GIF_MESSAGES.md): how GIF image messages are picked, sent, received, downloaded, previewed, and tested.
+- [Join Channel Video](docs/JOIN_CHANNEL_VIDEO.md): how the basic video-call sample joins, renders, tracks callbacks, and debugs media flow.
 - [Development Guide](docs/DEVELOPMENT.md): commands, coding conventions, adding a new sample, testing, and release notes.
 - [Troubleshooting](docs/TROUBLESHOOTING.md): common build, credential, permission, and runtime issues.
 
@@ -93,6 +113,18 @@ npm run chat:test-tokens
 ```
 
 Paste the printed user token into the Chat sample with auth mode set to **Token**. The helper is only for local testing and reads credentials from `local.properties`; production apps should use a trusted backend.
+
+### Quick Chat Test
+
+Use two devices, two emulators, or one physical device plus one emulator:
+
+1. Device A: open **Chat > 1:1 Chat**, set `User ID` to `a1`, and set `Target User ID` to `a2`.
+2. Device B: open **Chat > 1:1 Chat**, set `User ID` to `a2`, and set `Target User ID` to `a1`.
+3. If password registration is enabled for your Chat project, tap **Register demo user** once for each user and log in with the same password.
+4. If registration is disabled, run `npm run chat:test-tokens`, switch auth mode to **Token**, and paste the token printed for the matching user ID.
+5. Send text both ways, then tap the GIF button in the composer and choose a `.gif` file. The sender should show `GIF sent`; the receiver should show a GIF preview after the attachment downloads.
+
+If login fails with `user does not exist`, create the Chat user in the same Chat project as `AGORA_CHAT_APP_KEY` or use `npm run chat:test-tokens`. If login fails with auth errors, check that the token is a Chat user token for that exact user ID and has not expired.
 
 ## Requirements
 

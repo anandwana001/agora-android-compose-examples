@@ -51,6 +51,8 @@ If you are new to Agora vocabulary, read [Feature Guide For Android Engineers](F
 | Presence | `ChatLab.kt` | Subscribe to user presence and show online state. |
 | Message Reactions | `ChatLab.kt` | Native Chat SDK reactions on message IDs. |
 
+Detailed GIF flow: [Chat GIF Messages](CHAT_GIF_MESSAGES.md)
+
 ### Chat 1:1 Test Flow
 
 Use two emulators or devices:
