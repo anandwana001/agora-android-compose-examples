@@ -17,8 +17,10 @@ The project uses:
 | Android Gradle Plugin | 9.1.0 |
 | Kotlin | 2.2.10 |
 | Jetpack Compose BOM | 2026.06.01 |
-| Agora RTC SDK | 4.6.3 |
+| Agora RTC SDK | 4.7.0 |
 | Agora Chat SDK | 1.4.0 |
+| Agora AOSL | 1.3.7 |
+| Agora token helper (`agora-token`) | 2.0.6 |
 | Min SDK | 24 |
 | Target SDK | 37 |
 | Compile SDK | 37 |
@@ -109,7 +111,13 @@ The helper reads `AGORA_APP_ID`, `AGORA_APP_CERT`, and `AGORA_CHAT_APP_KEY` from
 
 ## Use a Local Agora SDK
 
-By default, the app resolves Agora dependencies from Maven:
+By default, the app resolves Agora dependencies from Maven. RTC 4.7.0 requires the Agora Maven repository configured in `settings.gradle.kts`:
+
+```kotlin
+maven { url = uri("https://download.agora.io/maven/") }
+```
+
+The RTC dependencies share the version in `gradle.properties`:
 
 ```kotlin
 implementation("io.agora.rtc:full-sdk:${agoraSdkVersion}")

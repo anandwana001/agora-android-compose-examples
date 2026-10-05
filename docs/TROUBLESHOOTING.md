@@ -136,7 +136,7 @@ If the build succeeds, this warning is informational. To suppress it, add the ma
 
 ## Duplicate Agora Namespace Warning
 
-Agora RTC 4.6.3 publishes multiple Maven AARs with the same namespace. The project keeps:
+Agora RTC 4.7.0 publishes multiple Maven AARs with the same namespace. The project keeps:
 
 ```properties
 android.uniquePackageNames=false

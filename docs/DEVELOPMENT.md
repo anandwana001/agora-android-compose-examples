@@ -122,7 +122,7 @@ For Chat samples, also check:
 Versions are centralized in `gradle/libs.versions.toml`, except the Agora RTC SDK version, which is stored in `gradle.properties` as:
 
 ```properties
-rtc_sdk_version=4.6.3
+rtc_sdk_version=4.7.0
 ```
 
 After updating dependencies:

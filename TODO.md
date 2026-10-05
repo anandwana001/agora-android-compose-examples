@@ -6,7 +6,7 @@ Roadmap for expanding this Compose sample app with additional Agora RTC and prod
 
 - The app currently has 27 registered Compose samples.
 - The next phase should focus on missing advanced RTC concepts, clearer feature education, and product workflows that Android engineers commonly need.
-- The project currently uses `rtc_sdk_version = 4.6.3`.
+- The project currently uses `rtc_sdk_version = 4.7.0`.
 
 ## Priority 1: Advanced RTC Samples
 
