@@ -10,9 +10,9 @@ Use this table as the screenshot inventory for the README, docs, or release asse
 
 | Group | App Label | Screenshot |
 | --- | --- | --- |
-| Basic | Join Video Channel (With Token) | Coming soon |
-| Basic | Join Video Channel | <img src="art/screenshot-videocalling.png" alt="Join Video Channel screenshot" width="220"> |
-| Basic | Join Audio Channel | Coming soon |
+| Basic | Join Video Channel (With Token) | <img src="art/screenshots/join-video-channel-token.png" alt="Token-based video call between two Android emulators with local and remote media statistics" width="220"> |
+| Basic | Join Video Channel | <img src="art/screenshots/join-video-channel.png" alt="Basic video call between two Android emulators with local and remote media statistics" width="220"> |
+| Basic | Join Audio Channel | <img src="art/screenshots/join-audio-channel.png" alt="Audio call with dark participant cards, expandable audio statistics, and microphone and leave controls" width="220"> |
 | Advance | Live Streaming | Coming soon |
 | Advance | RTMP Streaming | Coming soon |
 | Advance | Media Metadata | Coming soon |

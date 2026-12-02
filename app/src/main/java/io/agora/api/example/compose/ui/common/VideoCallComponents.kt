@@ -69,6 +69,7 @@ fun VideoCallRoomView(
     description: String = "Enter a channel name to start camera, microphone, and remote video rendering.",
     statsMap: Map<Int, VideoStatsInfo> = emptyMap(),
     apiEvents: List<VideoCallApiEvent> = emptyList(),
+    connectionStatus: String? = null,
     preJoinExtraContent: @Composable ColumnScope.() -> Unit = {}
 ) {
     var channelText by rememberSaveable(channelName) { mutableStateOf(channelName) }
@@ -79,7 +80,7 @@ fun VideoCallRoomView(
             .fillMaxSize()
             .background(VideoCallBackground)
     ) {
-        if (isJoined) {
+        if (isJoined || connectionStatus != null) {
             VideoCallGrid(
                 modifier = Modifier
                     .fillMaxSize()
@@ -93,7 +94,8 @@ fun VideoCallRoomView(
                     .align(Alignment.TopStart)
                     .padding(24.dp),
                 channelName = channelName,
-                participantCount = videoIdList.size
+                participantCount = videoIdList.size,
+                connectionStatus = connectionStatus
             )
             Column(
                 modifier = Modifier
@@ -114,7 +116,8 @@ fun VideoCallRoomView(
                     isCameraOff = isCameraOff,
                     onMicClick = onMicClick,
                     onCameraClick = onCameraClick,
-                    onLeaveClick = onLeaveClick
+                    onLeaveClick = onLeaveClick,
+                    mediaControlsEnabled = connectionStatus == null
                 )
             }
         } else {
@@ -141,7 +144,8 @@ fun VideoCallControls(
     isCameraOff: Boolean,
     onMicClick: () -> Unit,
     onCameraClick: () -> Unit,
-    onLeaveClick: () -> Unit
+    onLeaveClick: () -> Unit,
+    mediaControlsEnabled: Boolean = true
 ) {
     Surface(
         modifier = modifier,
@@ -156,6 +160,7 @@ fun VideoCallControls(
         ) {
             FilledIconButton(
                 onClick = onMicClick,
+                enabled = mediaControlsEnabled,
                 modifier = Modifier.size(48.dp),
                 colors = IconButtonDefaults.filledIconButtonColors(
                     containerColor = if (isMicMuted) MaterialTheme.colorScheme.error else VideoCallControlButton,
@@ -169,6 +174,7 @@ fun VideoCallControls(
             }
             FilledIconButton(
                 onClick = onCameraClick,
+                enabled = mediaControlsEnabled,
                 modifier = Modifier.size(48.dp),
                 colors = IconButtonDefaults.filledIconButtonColors(
                     containerColor = if (isCameraOff) MaterialTheme.colorScheme.error else VideoCallControlButton,
@@ -443,7 +449,8 @@ private fun VideoCallPreJoinCard(
 private fun VideoCallStatusPill(
     modifier: Modifier = Modifier,
     channelName: String,
-    participantCount: Int
+    participantCount: Int,
+    connectionStatus: String? = null
 ) {
     Surface(
         modifier = modifier,
@@ -458,7 +465,7 @@ private fun VideoCallStatusPill(
                 fontWeight = FontWeight.SemiBold
             )
             Text(
-                text = "$participantCount participant${if (participantCount == 1) "" else "s"}",
+                text = connectionStatus ?: "$participantCount participant${if (participantCount == 1) "" else "s"}",
                 style = MaterialTheme.typography.labelMedium,
                 color = Color.White.copy(alpha = 0.72f)
             )

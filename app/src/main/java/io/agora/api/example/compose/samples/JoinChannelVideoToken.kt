@@ -7,7 +7,6 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -52,13 +51,17 @@ fun JoinChannelVideoToken() {
     val lifecycleOwner = LocalLifecycleOwner.current
     val keyboard = LocalSoftwareKeyboardController.current
     val scope = rememberCoroutineScope()
-    var isJoined by rememberSaveable { mutableStateOf(false) }
+    var isJoined by remember { mutableStateOf(false) }
+    var isJoining by remember { mutableStateOf(false) }
+    var isLeaving by remember { mutableStateOf(false) }
+    var permissionPending by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
     var channelName by rememberSaveable { mutableStateOf("") }
     var token by rememberSaveable { mutableStateOf("") }
-    var localUid by rememberSaveable { mutableIntStateOf(0) }
-    var videoIdList by rememberSaveable { mutableStateOf(listOf<Int>()) }
-    var isMicMuted by rememberSaveable { mutableStateOf(false) }
-    var isCameraOff by rememberSaveable { mutableStateOf(false) }
+    var localUid by remember { mutableIntStateOf(0) }
+    var videoIdList by remember { mutableStateOf(listOf<Int>()) }
+    var isMicMuted by remember { mutableStateOf(false) }
+    var isCameraOff by remember { mutableStateOf(false) }
     var joinRequestedAt by remember { mutableLongStateOf(0L) }
     val statsMap = remember { mutableStateMapOf(0 to VideoStatsInfo()) }
     val apiEvents = remember { mutableStateListOf<VideoCallApiEvent>() }
@@ -83,19 +86,22 @@ fun JoinChannelVideoToken() {
     }
 
     val rtcEngine = remember {
-        RtcEngine.create(RtcEngineConfig().apply {
+        lateinit var engine: RtcEngine
+        engine = RtcEngine.create(RtcEngineConfig().apply {
             mAreaCode = SettingPreferences.getArea()
-            mContext = context
+            mContext = context.applicationContext
             mAppId = AgoraConfig.getAppId()
             mChannelProfile = Constants.CHANNEL_PROFILE_COMMUNICATION
             mEventHandler = object : IRtcEngineEventHandler() {
                 override fun onJoinChannelSuccess(channel: String?, uid: Int, elapsed: Int) {
                     super.onJoinChannelSuccess(channel, uid, elapsed)
                     scope.launch {
+                        if (!isJoining || isLeaving) return@launch
                         trackApi("callback onJoinChannelSuccess(uid=$uid, sdk=${elapsed}ms)")
+                        isJoining = false
                         isJoined = true
                         localUid = uid
-                        videoIdList = videoIdList.filterNot { it == 0 }
+                        videoIdList = listOf(uid) + videoIdList.filterNot { it == 0 || it == uid }
                         addVideoUid(uid)
                     }
                 }
@@ -105,9 +111,55 @@ fun JoinChannelVideoToken() {
                     scope.launch {
                         trackApi("callback onLeaveChannel")
                         isJoined = false
+                        isJoining = false
+                        isLeaving = false
+                        isMicMuted = false
+                        isCameraOff = false
                         localUid = 0
                         videoIdList = emptyList()
                         statsMap.clear()
+                    }
+                }
+
+                override fun onError(err: Int) {
+                    scope.launch {
+                        trackApi("callback onError(code=$err)")
+                        errorMessage = "Agora error $err. Check the token, channel, and App ID, then try again."
+                        if (isJoining && !isLeaving) {
+                            isLeaving = true
+                            engine.stopPreview()
+                            engine.leaveChannel()
+                        }
+                    }
+                }
+
+                override fun onConnectionStateChanged(state: Int, reason: Int) {
+                    scope.launch {
+                        trackApi("callback onConnectionStateChanged(state=$state, reason=$reason)")
+                        if (state == Constants.CONNECTION_STATE_FAILED &&
+                            (isJoining || isJoined) && !isLeaving) {
+                            errorMessage = "Connection failed (reason $reason). Check the token and channel, then try again."
+                            isLeaving = true
+                            engine.stopPreview()
+                            engine.leaveChannel()
+                        }
+                    }
+                }
+
+                override fun onTokenPrivilegeWillExpire(token: String?) {
+                    scope.launch {
+                        Toast.makeText(context, "RTC token expires soon. Leave and rejoin with a fresh token.", Toast.LENGTH_LONG).show()
+                    }
+                }
+
+                override fun onRequestToken() {
+                    scope.launch {
+                        if ((isJoining || isJoined) && !isLeaving) {
+                            errorMessage = "RTC token expired. Paste a fresh token to rejoin."
+                            isLeaving = true
+                            engine.stopPreview()
+                            engine.leaveChannel()
+                        }
                     }
                 }
 
@@ -178,7 +230,8 @@ fun JoinChannelVideoToken() {
                     }
                 }
             }
-        }).apply {
+        })
+        engine.apply {
             setVideoEncoderConfiguration(
                 VideoEncoderConfiguration(
                     SettingPreferences.getVideoDimensions(),
@@ -195,16 +248,16 @@ fun JoinChannelVideoToken() {
     }
     DisposableEffect(lifecycleOwner) {
         onDispose {
-            if (isJoined) {
-                rtcEngine.stopPreview()
-                rtcEngine.leaveChannel()
-            }
+            rtcEngine.stopPreview()
+            rtcEngine.leaveChannel()
             RtcEngine.destroy()
         }
     }
     val permissionLauncher =
         rememberLauncherForActivityResult(contract = ActivityResultContracts.RequestMultiplePermissions()) { grantedMap ->
-            val allGranted = grantedMap.values.all { it }
+            permissionPending = false
+            val allGranted = grantedMap[Manifest.permission.RECORD_AUDIO] == true &&
+                grantedMap[Manifest.permission.CAMERA] == true
             if (allGranted) {
                 // Permission is granted
                 Toast.makeText(context, R.string.permission_granted, Toast.LENGTH_LONG).show()
@@ -212,7 +265,7 @@ fun JoinChannelVideoToken() {
                 apiEvents.clear()
                 trackApi("api startPreview()")
                 rtcEngine.startPreview()
-                isJoined = true
+                isJoining = true
                 videoIdList = listOf(0)
                 statsMap[0] = VideoStatsInfo()
                 val mediaOptions = ChannelMediaOptions().apply {
@@ -224,9 +277,20 @@ fun JoinChannelVideoToken() {
                     autoSubscribeVideo = true
                 }
                 trackApi("api joinChannel(tokenProvided=${token.isNotBlank()}, profile=COMMUNICATION)")
-                rtcEngine.joinChannel(token, channelName, 0, mediaOptions)
+                rtcEngine.muteLocalAudioStream(false)
+                rtcEngine.muteLocalVideoStream(false)
+                val result = rtcEngine.joinChannel(token, channelName, 0, mediaOptions)
+                trackApi("api joinChannel returned $result")
+                if (result < 0) {
+                    rtcEngine.stopPreview()
+                    isJoining = false
+                    videoIdList = emptyList()
+                    statsMap.clear()
+                    errorMessage = "Could not join (error $result). Check the RTC token and channel, then try again."
+                }
 
             } else {
+                errorMessage = "Camera and microphone permissions are required to join."
                 // Permission is denied
                 Toast.makeText(context, R.string.permission_denied, Toast.LENGTH_LONG).show()
             }
@@ -237,8 +301,15 @@ fun JoinChannelVideoToken() {
         token = token,
         isJoined = isJoined,
         onJoinClick = { channel, t ->
-            channelName = channel
-            token = t
+            if (permissionPending || isJoining || isJoined || isLeaving) return@JoinChannelVideoTokenView
+            channelName = channel.trim()
+            token = t.trim()
+            if (channelName.isBlank() || token.isBlank()) {
+                errorMessage = "Enter a channel name and RTC token."
+                return@JoinChannelVideoTokenView
+            }
+            errorMessage = null
+            permissionPending = true
             keyboard?.hide()
             permissionLauncher.launch(
                 arrayOf(
@@ -247,6 +318,8 @@ fun JoinChannelVideoToken() {
             )
         },
         onLeaveClick = {
+            if (isLeaving) return@JoinChannelVideoTokenView
+            isLeaving = true
             isMicMuted = false
             isCameraOff = false
             trackApi("api stopPreview()")
@@ -270,6 +343,12 @@ fun JoinChannelVideoToken() {
         videoIdList = videoIdList,
         statsMap = statsMap.toMap(),
         apiEvents = apiEvents.toList(),
+        connectionStatus = when {
+            isLeaving -> "Leaving…"
+            isJoining -> "Connecting…"
+            else -> null
+        },
+        errorMessage = errorMessage,
         setupVideo = { view, id, _ ->
             val canvas = VideoCanvas(view, Constants.RENDER_MODE_HIDDEN, id)
             if (id == localUid) {
@@ -317,7 +396,9 @@ private fun JoinChannelVideoTokenView(
     videoIdList: List<Int>,
     setupVideo: (View, Int, Boolean) -> Unit,
     statsMap: Map<Int, VideoStatsInfo> = emptyMap(),
-    apiEvents: List<VideoCallApiEvent> = emptyList()
+    apiEvents: List<VideoCallApiEvent> = emptyList(),
+    connectionStatus: String? = null,
+    errorMessage: String? = null
 ) {
     var tokenText by rememberSaveable { mutableStateOf(token) }
     VideoCallRoomView(
@@ -332,9 +413,10 @@ private fun JoinChannelVideoTokenView(
         videoIdList = videoIdList,
         setupVideo = setupVideo,
         title = "Join with RTC token",
-        description = "Paste a generated RTC token, then join the channel with camera, microphone, and auto-subscribe enabled.",
+        description = "Paste an RTC token generated for this App ID and channel with UID 0 (automatic assignment), then join with camera and microphone.",
         statsMap = statsMap,
-        apiEvents = apiEvents
+        apiEvents = apiEvents,
+        connectionStatus = connectionStatus
     ) {
         OutlinedTextField(
             modifier = Modifier.fillMaxWidth(),
@@ -344,5 +426,6 @@ private fun JoinChannelVideoTokenView(
             singleLine = true,
             shape = RoundedCornerShape(8.dp)
         )
+        errorMessage?.let { Text(it, color = androidx.compose.material3.MaterialTheme.colorScheme.error) }
     }
 }
