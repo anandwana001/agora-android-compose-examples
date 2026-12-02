@@ -196,6 +196,17 @@ Key ideas:
 - Low-stream subscription is useful for saving bandwidth.
 - Role switching is the base for co-hosting UX.
 
+Try it with two devices:
+
+1. Enter the same channel on both devices. Choose **Host** on one and **Audience** on the other.
+2. Leave **RTC token** blank to use the configured token service, or paste a valid token for the same App ID, channel, and numeric UID 0. A token used for hosting/co-hosting must permit publishing.
+3. Join the host and allow camera/microphone access. The audience can join and receive media without those permissions.
+4. Expand **Call stats** to inspect media flow. Audience members should have receive statistics without local publishing.
+5. On the audience device, tap **Start co-hosting** and allow camera/microphone access. Both hosts should appear on stage. Tap **Stop co-hosting** to return to receiving only.
+6. Open **Live stream settings** to switch between high/low remote video, configure encoding, or add a host watermark. Video scenario is configured before joining; publishing effects are available while hosting.
+
+The stage count includes publishing hosts, not every audience member. Role changes follow the SDK confirmation callback. The publishing flags and local preview are updated together when a user becomes a host or returns to audience mode. See the [Android role API](https://api-ref.agora.io/en/video-sdk/android/4.x/API/class_irtcengine.html#api_irtcengine_setclientrole) and [recorded validation](VALIDATION.md).
+
 ### RTMP Streaming
 
 Source: `RTMPStreaming.kt`

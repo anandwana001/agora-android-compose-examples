@@ -16,7 +16,7 @@ If you are new to Agora vocabulary, read [Feature Guide For Android Engineers](F
 
 | Sample | Source | Demonstrates |
 | --- | --- | --- |
-| Live Streaming | `LiveStreaming.kt` | Live broadcasting, audience/co-host role changes, video options, watermark/image source behavior. |
+| Live Streaming | `LiveStreaming.kt` | Host/audience joining, permission-aware co-host promotion/demotion, live media stats, high/low stream selection, and watermark/image source settings. Uses the configured token service or an optional pasted RTC token. |
 | RTMP Streaming | `RTMPStreaming.kt` | Publishing an RTC stream to an RTMP endpoint with or without transcoding. |
 | Media Metadata | `MediaMetadata.kt` | Sending and receiving metadata with media frames. |
 | Voice Effects | `VoiceEffects.kt` | Voice effects, audio mixing, and sound effect controls. |

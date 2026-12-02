@@ -55,6 +55,22 @@ Other fixes: update Compose state on the main thread; cancel/bound token request
 
 Limitations: audible speech quality, wired/Bluetooth headsets, in-ear monitoring, token-expiry timing, and every profile/scenario combination have not been tested. The Pixel 4a automatic-token issue described for sample 2 remains open.
 
+## 4. Live Streaming
+
+Status: core host/audience flow passed on two emulators after fixes and UI redesign.
+
+- Both emulators ran the updated sample. The host used the automatic token flow; the audience used a locally generated short-lived publisher-capable token through the optional RTC token field.
+- The audience joined with CAMERA and RECORD_AUDIO permissions denied/ungranted, received host audio/video, and did not publish local media. The UI correctly counted one publishing host, rather than counting viewers as stage participants.
+- Denying camera access during a co-host request left the viewer in audience mode and continued receiving media. Granting access on retry promoted the viewer to host after SDK confirmation; the publishing-options update returned 0.
+- Both hosts sent and received approximately 540x960 video at 12–18 fps during observed intervals, with nonzero audio/video bitrates and zero reported packet loss.
+- Stopping co-hosting returned the second device to audience mode, removed its local tile, stopped publishing/capture, and left the remote host feed active. The original host received the corresponding host-offline callback.
+- Low-stream selection switched remote video from 540x960 to 100x100 at 15 fps. Restoring high quality returned to the higher-resolution feed.
+- The watermark API accepted the copied cache-file asset path with return value 0; clearing it also succeeded. The final screenshot uses watermark disabled.
+- Microphone and camera controls changed state and resumed media when restored. Leaving/rejoining as audience and promoting again restored two-party media.
+- Both builds passed. The README contains the verified host/co-host screenshot. No physical camera, acoustic speech quality, encoder hardware matrix, B-frame bitstream, static-image output, or token-expiry timing validation was performed.
+
+Implementation changes: reuse the basic video screen layout and statistics; expose clear host/audience selection and co-host controls; update Compose state on the main thread; handle join/token/role failures; cancel pending token requests; preserve encoder and compression preferences together; stop previews/image sources on demotion or disposal; report media-device errors without automatically disconnecting an already joined session. The optional pasted token allows testing when the configured token service is unavailable; production tokens still belong on a trusted backend.
+
 ## Remaining samples
 
-The remaining 29 registered entries have not yet been validated in this pass.
+The remaining 28 registered entries have not yet been validated in this pass. Sample 2's Pixel 4a automatic-token request issue remains open; using a pasted token here does not resolve that issue.

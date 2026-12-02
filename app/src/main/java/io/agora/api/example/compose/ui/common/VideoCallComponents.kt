@@ -2,6 +2,8 @@ package io.agora.api.example.compose.ui.common
 
 import android.view.View
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -70,6 +72,9 @@ fun VideoCallRoomView(
     statsMap: Map<Int, VideoStatsInfo> = emptyMap(),
     apiEvents: List<VideoCallApiEvent> = emptyList(),
     connectionStatus: String? = null,
+    roomStatus: String? = null,
+    emptyRoomMessage: String? = null,
+    inCallControls: (@Composable () -> Unit)? = null,
     preJoinExtraContent: @Composable ColumnScope.() -> Unit = {}
 ) {
     var channelText by rememberSaveable(channelName) { mutableStateOf(channelName) }
@@ -81,7 +86,11 @@ fun VideoCallRoomView(
             .background(VideoCallBackground)
     ) {
         if (isJoined || connectionStatus != null) {
-            VideoCallGrid(
+            if (videoIdList.isEmpty() && emptyRoomMessage != null) {
+                Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+                    Text(emptyRoomMessage, color = Color.White.copy(alpha = 0.72f))
+                }
+            } else VideoCallGrid(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(20.dp),
@@ -95,7 +104,7 @@ fun VideoCallRoomView(
                     .padding(24.dp),
                 channelName = channelName,
                 participantCount = videoIdList.size,
-                connectionStatus = connectionStatus
+                connectionStatus = connectionStatus ?: roomStatus
             )
             Column(
                 modifier = Modifier
@@ -111,7 +120,7 @@ fun VideoCallRoomView(
                     expanded = statsExpanded,
                     onExpandedChange = { statsExpanded = it }
                 )
-                VideoCallControls(
+                if (inCallControls != null) inCallControls() else VideoCallControls(
                     isMicMuted = isMicMuted,
                     isCameraOff = isCameraOff,
                     onMicClick = onMicClick,
@@ -125,7 +134,8 @@ fun VideoCallRoomView(
                 modifier = Modifier
                     .align(Alignment.Center)
                     .padding(24.dp)
-                    .imePadding(),
+                    .imePadding()
+                    .verticalScroll(rememberScrollState()),
                 title = title,
                 description = description,
                 channelName = channelText,
